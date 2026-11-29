@@ -18,6 +18,9 @@ import com.example.giapha.ui.person.MarriageActivity
 import com.example.giapha.ui.person.BioActivity
 import com.example.giapha.ui.person.BioEditActivity
 import com.example.giapha.ui.person.ThanhTuuActivity
+import com.example.giapha.ui.person.AnhDaiDienActivity
+import com.example.giapha.ui.space.MemberListActivity
+
 /** Mọi lối đi giữa các màn hình. Dòng ghi "TẠM" sẽ được thay khi làm tới màn đó. */
 object Routes {
 
@@ -95,7 +98,11 @@ object Routes {
         )
 
     fun moAnhDaiDien(activity: Activity, idKhongGian: Int, idO: Int) =
-        activity.tam("TẠM: GD-11 Ảnh đại diện (bước 9)")
+        activity.startActivity(
+            Intent(activity, AnhDaiDienActivity::class.java)
+                .putExtra(AnhDaiDienActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+                .putExtra(AnhDaiDienActivity.EXTRA_ID_O, idO)
+        )
 
     fun moQuanHeChaMe(activity: Activity, idKhongGian: Int, idO: Int) =
         activity.startActivity(
@@ -119,8 +126,16 @@ object Routes {
         )
 
     fun moDanhSachThanhVien(activity: Activity, idKhongGian: Int) =
-        activity.tam("TẠM: GD-14 Danh sách thành viên")
+        activity.startActivity(
+            Intent(activity, MemberListActivity::class.java)
+                .putExtra(MemberListActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
 
+    fun moMoiThanhVien(activity: Activity, idKhongGian: Int) =
+        activity.tam("TẠM: GD-15 Mời thành viên")
+
+    fun moGanO(activity: Activity, idKhongGian: Int, idTaiKhoan: Int) =
+        activity.tam("TẠM: GD-17 Gán Ô cho tài khoản #$idTaiKhoan")
     fun moMaMoi(activity: Activity, idKhongGian: Int) =
         activity.tam("TẠM: GD-16 Mã mời")
 
