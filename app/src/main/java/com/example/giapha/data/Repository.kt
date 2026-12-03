@@ -147,6 +147,59 @@ data class DanhSachThanhVien(
     val toi: ThanVienTrongKGian,
     val thanhVien: List<DongThanhVien>
 )
+
+/** Một trang tài khoản toàn hệ thống (GD-21). trang đã được ép vào khoảng hợp lệ. */
+data class TrangTaiKhoan(
+    val ds: List<TaiKhoan>,
+    val trang: Int,
+    val tongTrang: Int,
+    val tongSo: Int
+)
+/** Bộ lọc danh sách không gian của AdminApp (GD-23). Chuỗi rỗng / null = không lọc theo trường đó. */
+data class BoLocKhongGian(
+    val ten: String = "",             // tên không gian: khớp một phần, không phân biệt hoa thường và dấu
+    val tenChu: String = "",          // tên hiển thị của chủ (người tạo) không gian, khớp như trên
+    val sdtChu: String = "",          // số điện thoại của chủ: chỉ lấy chữ số, khớp một phần
+    val tuNgay: LocalDate? = null,    // ngày tạo từ ngày này, tính cả ngày đó
+    val denNgay: LocalDate? = null    // ngày tạo đến ngày này, tính cả ngày đó
+) {
+    /** Số nhóm lọc nâng cao đang dùng (tên chủ, SĐT chủ, ngày tạo). Ô tìm tên không tính. */
+    val soLocNangCao: Int
+        get() = listOf(tenChu.isNotBlank(), sdtChu.isNotBlank(), tuNgay != null || denNgay != null).count { it }
+    val dangLoc: Boolean get() = soLocNangCao > 0
+    /** Bỏ các lọc nâng cao, giữ nguyên ô tìm tên. */
+    fun boLocNangCao() = copy(tenChu = "", sdtChu = "", tuNgay = null, denNgay = null)
+}
+
+data class DongKhongGianHeThong(val khongGian: KhongGian, val tenChu: String)
+
+/** Một trang không gian toàn hệ thống (GD-23). trang đã được ép vào khoảng hợp lệ. */
+data class TrangKhongGianHeThong(
+    val ds: List<DongKhongGianHeThong>,
+    val trang: Int,
+    val tongTrang: Int,
+    val tongSo: Int
+)
+/** Một không gian mà tài khoản có vai trò (GD-22). */
+data class KhongGianCuaTaiKhoan(
+    val khongGian: KhongGian,
+    val vaiTro: VaiTro,
+    val biChan: Boolean
+)
+
+/** Dữ liệu GD-22: tài khoản + các không gian đang tham gia (không gồm không gian đã rời). */
+data class ChiTietTaiKhoan(
+    val taiKhoan: TaiKhoan,
+    val khongGian: List<KhongGianCuaTaiKhoan>
+)
+/** Dữ liệu GD-24. thanhVien là danh sách đầy đủ; màn hình tự cắt 5 dòng đầu khi thu gọn. */
+data class ChiTietKhongGianHeThong(
+    val khongGian: KhongGian,
+    val nguoiTao: TaiKhoan?,
+    val soThanhVien: Int,
+    val soO: Int,
+    val thanhVien: List<DongThanhVien>
+)
 /** Kết quả tìm tài khoản theo SĐT để mời vào một không gian (GD-15). */
 data class KetQuaTimSdt(
     val idTaiKhoan: Int,
@@ -314,4 +367,25 @@ interface Repository {
     fun chanThanhVien(idKhongGian: Int, idTaiKhoan: Int, lyDo: String?): Kq<Unit>
     /** Gỡ chặn: về Hoạt động, xóa ngày chặn, lý do, người chặn. */
     fun goChan(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit>
+    // ---- AdminApp: tài khoản toàn hệ thống (GD-21). Chỉ LoaiTaiKhoan = AdminApp ----
+    /** Tìm theo số điện thoại (khớp một phần), mới tạo xếp trước, 20 dòng mỗi trang, trang đánh số từ 1. */
+    fun danhSachTaiKhoan(tuKhoaSdt: String, trang: Int): Kq<TrangTaiKhoan>
+    // ---- AdminApp: chi tiết tài khoản, cấm / gỡ cấm (GD-22) ----
+    fun chiTietTaiKhoan(idTaiKhoan: Int): Kq<ChiTietTaiKhoan>
+    /** Cấm đăng nhập toàn hệ thống (DaKhoa). Không cấm được tài khoản AdminApp. */
+    fun camTaiKhoan(idTaiKhoan: Int): Kq<Unit>
+    /** Gỡ cấm (về HoatDong). */
+    fun goCamTaiKhoan(idTaiKhoan: Int): Kq<Unit>
+    // ---- AdminApp: không gian toàn hệ thống (GD-23). Chỉ LoaiTaiKhoan = AdminApp ----
+    /** Lọc theo BoLocKhongGian (các điều kiện cộng lại), mới tạo xếp trước, 20 dòng mỗi trang. tuNgay sau denNgay: lỗi. */
+    fun danhSachKhongGianHeThong(loc: BoLocKhongGian, trang: Int): Kq<TrangKhongGianHeThong>
+    // ---- AdminApp: chi tiết không gian (GD-24). Chỉ xem ----
+    fun chiTietKhongGianHeThong(idKhongGian: Int): Kq<ChiTietKhongGianHeThong>
+    /**
+     * Xóa vĩnh viễn một không gian vi phạm (GD-25). Chỉ AdminApp. lyDo bắt buộc (trống: lỗi) nhưng bản 1.0 KHÔNG lưu,
+     * vì chưa có bảng nhật ký. Dọn dữ liệu cùng thứ tự với xoaKhongGian; lỗi giữa chừng thì không thay đổi gì.
+     */
+    fun xoaKhongGianHeThong(idKhongGian: Int, lyDo: String): Kq<Unit>
+    /** Dữ liệu cây để xem chỉ đọc; DuLieuCay.toi là bản ghi giả (Khách tạm, không có Ô). */
+    fun duLieuCayChoAdminApp(idKhongGian: Int): Kq<DuLieuCay>
 }

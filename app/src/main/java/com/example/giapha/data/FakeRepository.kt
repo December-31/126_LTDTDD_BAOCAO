@@ -178,18 +178,20 @@ class FakeRepository : Repository {
         if (kg.cheDoRiengTu && toi.vaiTro == VaiTro.KHACH_TAM)
             return loi(LoiApp.KHONG_GIAN_RIENG_TU, "Không gian này đang ở chế độ riêng tư")
 
-        val cacO = oThanhVien.filter { it.idKhongGian == idKhongGian }
-        val ids = cacO.map { it.idOThanhVien }.toSet()
-        return Kq.Ok(
-            DuLieuCay(
-                khongGian = kg, toi = toi, oThanhVien = cacO,
-                quanHeChaMe = quanHeChaMe.filter { it.idCon in ids && it.idPhuHuynh in ids },
-                honNhan = honNhan.filter { it.idChong in ids && it.idVo in ids },
-                anhDangDung = avatar
-                    .filter { it.idOThanhVien in ids && it.trangThai == TrangThaiAvatar.DANG_DUNG }
-                    .associateBy { it.idOThanhVien }
+        return Kq.Ok(dungDuLieuCay(kg, toi))
+    }
 
-            )
+    /** Dùng chung cho duLieuCay (GD-06) và duLieuCayChoAdminApp (GD-24). */
+    private fun dungDuLieuCay(kg: KhongGian, toi: ThanVienTrongKGian): DuLieuCay {
+        val cacO = oThanhVien.filter { it.idKhongGian == kg.idKhongGian }
+        val ids = cacO.map { it.idOThanhVien }.toSet()
+        return DuLieuCay(
+            khongGian = kg, toi = toi, oThanhVien = cacO,
+            quanHeChaMe = quanHeChaMe.filter { it.idCon in ids && it.idPhuHuynh in ids },
+            honNhan = honNhan.filter { it.idChong in ids && it.idVo in ids },
+            anhDangDung = avatar
+                .filter { it.idOThanhVien in ids && it.trangThai == TrangThaiAvatar.DANG_DUNG }
+                .associateBy { it.idOThanhVien }
         )
     }
 
@@ -962,7 +964,12 @@ class FakeRepository : Repository {
         if (kg.cheDoRiengTu && toi.vaiTro == VaiTro.KHACH_TAM)
             return loi(LoiApp.KHONG_GIAN_RIENG_TU, "Không gian này đang ở chế độ riêng tư")
 
-        val ds = thanVien
+        return Kq.Ok(DanhSachThanhVien(kg, toi, dongThanhVienCua(idKhongGian)))
+    }
+
+    /** Không gồm người đã rời; người bị chặn xếp cuối. Dùng chung cho GD-14 và GD-24. */
+    private fun dongThanhVienCua(idKhongGian: Int): List<DongThanhVien> =
+        thanVien
             .filter { it.idKhongGian == idKhongGian && it.trangThai != TrangThaiThanhVien.DA_ROI }
             .map { m ->
                 val o = m.idOThanhVien?.let { layO(it) }
@@ -981,8 +988,7 @@ class FakeRepository : Repository {
                 )
             }
             .sortedWith(compareBy({ it.biChan }, { it.vaiTro.ordinal }, { it.tenHienThi }))
-        return Kq.Ok(DanhSachThanhVien(kg, toi, ds))
-    }
+
     // ---------------- Mời thành viên trực tiếp (GD-15) ----------------
 
     private fun quyenMoi(idKhongGian: Int): Kq.Loi? =
@@ -1155,11 +1161,9 @@ class FakeRepository : Repository {
         return Kq.Ok(Unit)
     }
 
-    override fun xoaKhongGian(idKhongGian: Int): Kq<Unit> {
-        if (giaLapLoi) return matKetNoi()
-        quyenCaiDat(idKhongGian)?.let { return it }
-        if (khongGian.none { it.idKhongGian == idKhongGian }) return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy không gian này")
-        // Thứ tự như trong SQL: dữ liệu con trước, không gian sau cùng.
+    /** Xóa dữ liệu một không gian, dùng chung cho Admin xóa (GD-18) và AdminApp xóa (GD-25). Thứ tự như trong SQL. */
+    private fun donDuLieuKhongGian(idKhongGian: Int) {
+        // Dữ liệu con trước, không gian sau cùng.
         val cacO = oThanhVien.filter { it.idKhongGian == idKhongGian }.map { it.idOThanhVien }.toSet()
         val cacCD = cuocDoi.filter { it.idOThanhVien in cacO }.map { it.idCuocDoi }.toSet()
         binhLuan.removeAll { it.idCuocDoi in cacCD }
@@ -1172,6 +1176,13 @@ class FakeRepository : Repository {
         maCode.removeAll { it.idKhongGian == idKhongGian }
         thanVien.removeAll { it.idKhongGian == idKhongGian }
         khongGian.removeAll { it.idKhongGian == idKhongGian }
+    }
+
+    override fun xoaKhongGian(idKhongGian: Int): Kq<Unit> {
+        if (giaLapLoi) return matKetNoi()
+        quyenCaiDat(idKhongGian)?.let { return it }
+        if (khongGian.none { it.idKhongGian == idKhongGian }) return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy không gian này")
+        donDuLieuKhongGian(idKhongGian)
         return Kq.Ok(Unit)
     }
     // ---------------- Quản lý vai trò và chặn (GD-19) ----------------
@@ -1227,5 +1238,127 @@ class FakeRepository : Repository {
         if (t.trangThai != TrangThaiThanhVien.BI_CAM) return loi(LoiApp.DU_LIEU_KHONG_HOP_LE, "Thành viên này không bị chặn")
         thanVien[i] = t.copy(trangThai = TrangThaiThanhVien.HOAT_DONG, ngayCam = null, lyDoCam = null, idNguoiCam = null)
         return Kq.Ok(Unit)
+    }
+
+    private fun quyenAdminApp(): Kq.Loi? =
+        if (nhanDang()?.loaiTaiKhoan == LoaiTaiKhoan.ADMIN_APP) null
+        else loi(LoiApp.KHONG_CO_QUYEN, "Chỉ quản trị hệ thống mới có quyền thực hiện thao tác này")
+
+    override fun danhSachTaiKhoan(tuKhoaSdt: String, trang: Int): Kq<TrangTaiKhoan> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val so = tuKhoaSdt.filter { it.isDigit() }
+        val loc = taiKhoan
+            .filter { so.isEmpty() || it.sdt.contains(so) }
+            .sortedWith(compareByDescending<TaiKhoan> { it.ngayTao }.thenByDescending { it.idTaiKhoan })
+        val coSo = 20
+        val tongTrang = maxOf(1, (loc.size + coSo - 1) / coSo)
+        val t = trang.coerceIn(1, tongTrang)
+        return Kq.Ok(TrangTaiKhoan(loc.drop((t - 1) * coSo).take(coSo), t, tongTrang, loc.size))
+    }
+
+    override fun danhSachKhongGianHeThong(loc: BoLocKhongGian, trang: Int): Kq<TrangKhongGianHeThong> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val tu = loc.tuNgay
+        val den = loc.denNgay
+        if (tu != null && den != null && tu.isAfter(den))
+            return loi(LoiApp.DU_LIEU_KHONG_HOP_LE, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc")
+
+        fun chuan(s: String) = boDau(s).lowercase().trim()
+        val ten = chuan(loc.ten)
+        val tenChu = chuan(loc.tenChu)
+        val sdt = loc.sdtChu.filter { it.isDigit() }
+
+        val loc2 = khongGian.mapNotNull { kg ->
+            val chu = taiKhoan.firstOrNull { it.idTaiKhoan == kg.idNguoiTao }
+            val ngay = kg.ngayTao.toLocalDate()
+            val khop = chuan(kg.tenKhongGian).contains(ten) &&
+                    chuan(chu?.tenHienThi.orEmpty()).contains(tenChu) &&
+                    (chu?.sdt.orEmpty()).contains(sdt) &&
+                    (tu == null || !ngay.isBefore(tu)) &&
+                    (den == null || !ngay.isAfter(den))
+            if (khop) DongKhongGianHeThong(kg, chu?.tenHienThi ?: "Không rõ") else null
+        }.sortedWith(compareByDescending<DongKhongGianHeThong> { it.khongGian.ngayTao }.thenByDescending { it.khongGian.idKhongGian })
+
+        val coSo = 20
+        val tongTrang = maxOf(1, (loc2.size + coSo - 1) / coSo)
+        val t = trang.coerceIn(1, tongTrang)
+        return Kq.Ok(TrangKhongGianHeThong(loc2.drop((t - 1) * coSo).take(coSo), t, tongTrang, loc2.size))
+    }
+
+    override fun chiTietTaiKhoan(idTaiKhoan: Int): Kq<ChiTietTaiKhoan> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val tk = taiKhoan.firstOrNull { it.idTaiKhoan == idTaiKhoan }
+            ?: return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy tài khoản này")
+        val ds = thanVien
+            .filter { it.idTaiKhoan == idTaiKhoan && it.trangThai != TrangThaiThanhVien.DA_ROI }
+            .mapNotNull { m ->
+                khongGian.firstOrNull { it.idKhongGian == m.idKhongGian }
+                    ?.let { KhongGianCuaTaiKhoan(it, m.vaiTro, m.trangThai == TrangThaiThanhVien.BI_CAM) }
+            }
+            .sortedBy { it.khongGian.idKhongGian }
+        return Kq.Ok(ChiTietTaiKhoan(tk, ds))
+    }
+
+    private fun doiTrangThaiTaiKhoan(idTaiKhoan: Int, tu: TrangThaiTaiKhoan, den: TrangThaiTaiKhoan, loiSai: String): Kq<Unit> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val i = taiKhoan.indexOfFirst { it.idTaiKhoan == idTaiKhoan }
+        if (i < 0) return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy tài khoản này")
+        val t = taiKhoan[i]
+        if (t.loaiTaiKhoan == LoaiTaiKhoan.ADMIN_APP) return loi(LoiApp.KHONG_CO_QUYEN, "Không thể cấm tài khoản quản trị hệ thống")
+        if (t.trangThai != tu) return loi(LoiApp.DU_LIEU_KHONG_HOP_LE, loiSai)
+        taiKhoan[i] = t.copy(trangThai = den)
+        return Kq.Ok(Unit)
+    }
+
+    override fun camTaiKhoan(idTaiKhoan: Int): Kq<Unit> =
+        doiTrangThaiTaiKhoan(idTaiKhoan, TrangThaiTaiKhoan.HOAT_DONG, TrangThaiTaiKhoan.DA_KHOA, "Tài khoản này đã bị cấm")
+
+    override fun goCamTaiKhoan(idTaiKhoan: Int): Kq<Unit> =
+        doiTrangThaiTaiKhoan(idTaiKhoan, TrangThaiTaiKhoan.DA_KHOA, TrangThaiTaiKhoan.HOAT_DONG, "Tài khoản này không bị cấm")
+
+    // ---------------- AdminApp: chi tiết không gian (GD-24) ----------------
+
+    override fun chiTietKhongGianHeThong(idKhongGian: Int): Kq<ChiTietKhongGianHeThong> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val kg = khongGian.firstOrNull { it.idKhongGian == idKhongGian }
+            ?: return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy không gian này")
+        val ds = dongThanhVienCua(idKhongGian)
+        return Kq.Ok(
+            ChiTietKhongGianHeThong(
+                khongGian = kg,
+                nguoiTao = taiKhoan.firstOrNull { it.idTaiKhoan == kg.idNguoiTao },
+                soThanhVien = ds.size,
+                soO = oThanhVien.count { it.idKhongGian == idKhongGian },
+                thanhVien = ds
+            )
+        )
+    }
+
+    override fun xoaKhongGianHeThong(idKhongGian: Int, lyDo: String): Kq<Unit> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        if (lyDo.isBlank()) return loi(LoiApp.DU_LIEU_KHONG_HOP_LE, "Vui lòng nhập lý do xóa")
+        if (khongGian.none { it.idKhongGian == idKhongGian }) return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy không gian này")
+        donDuLieuKhongGian(idKhongGian)   // lý do chỉ để kiểm tra, bản 1.0 không lưu
+        return Kq.Ok(Unit)
+    }
+
+    override fun duLieuCayChoAdminApp(idKhongGian: Int): Kq<DuLieuCay> {
+        if (giaLapLoi) return matKetNoi()
+        quyenAdminApp()?.let { return it }
+        val tk = nhanDang() ?: return loi(LoiApp.CHUA_DANG_NHAP, "Bạn chưa đăng nhập")
+        val kg = khongGian.firstOrNull { it.idKhongGian == idKhongGian }
+            ?: return loi(LoiApp.KHONG_TIM_THAY, "Không tìm thấy không gian này")
+        // Bản ghi giả, không thêm vào `thanVien`: Khách tạm không có Ô nên không lọc, không ẩn, không sửa được gì.
+        val toi = ThanVienTrongKGian(
+            idThanVienTrongKGian = 0, idKhongGian = idKhongGian, idTaiKhoan = tk.idTaiKhoan,
+            vaiTro = VaiTro.KHACH_TAM, idOThanhVien = null, ngayThamGia = kg.ngayTao
+        )
+        return Kq.Ok(dungDuLieuCay(kg, toi))
     }
 }

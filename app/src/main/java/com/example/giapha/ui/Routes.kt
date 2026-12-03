@@ -25,6 +25,10 @@ import com.example.giapha.ui.space.InviteCodeActivity
 import com.example.giapha.ui.space.GanOActivity
 import com.example.giapha.ui.space.CaiDatKhongGianActivity
 import com.example.giapha.ui.space.QuanLyVaiTroActivity
+import com.example.giapha.ui.admin.ChiTietTaiKhoanActivity
+import com.example.giapha.ui.admin.AdminHomeActivity
+import com.example.giapha.ui.admin.ChiTietKhongGianHeThongActivity
+import com.example.giapha.ui.admin.XoaKhongGianHeThongActivity
 
 /** Mọi lối đi giữa các màn hình. Dòng ghi "TẠM" sẽ được thay khi làm tới màn đó. */
 object Routes {
@@ -36,9 +40,17 @@ object Routes {
         startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
+    private fun Activity.moQuanTri(tab: Int) {
+        startActivity(
+            Intent(this, AdminHomeActivity::class.java)
+                .putExtra(AdminHomeActivity.EXTRA_TAB, tab)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+    }
+
     fun sauDangNhap(activity: Activity, tk: TaiKhoan) {
         if (tk.loaiTaiKhoan == LoaiTaiKhoan.ADMIN_APP) {
-            activity.tam("TẠM: AdminApp → GD-21 (bước 11)")
+            activity.moQuanTri(0)
         } else {
             activity.moMoi(SpaceListActivity::class.java)
         }
@@ -181,4 +193,38 @@ object Routes {
 
     fun moNhapMa(activity: Activity) =
         activity.startActivity(Intent(activity, JoinCodeActivity::class.java))
+
+    // ---- AdminApp ----
+    fun moDanhSachTaiKhoanHeThong(activity: Activity) = activity.moQuanTri(0)
+    fun moDanhSachKhongGianHeThong(activity: Activity) = activity.moQuanTri(1)
+
+    fun moChiTietTaiKhoan(activity: Activity, idTaiKhoan: Int) =
+        activity.startActivity(
+            Intent(activity, ChiTietTaiKhoanActivity::class.java)
+                .putExtra(ChiTietTaiKhoanActivity.EXTRA_ID_TAI_KHOAN, idTaiKhoan)
+        )
+
+    fun moChiTietKhongGianHeThong(activity: Activity, idKhongGian: Int) =
+        activity.startActivity(
+            Intent(activity, ChiTietKhongGianHeThongActivity::class.java)
+                .putExtra(ChiTietKhongGianHeThongActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
+
+    /** GD-24 → cây gia phả chỉ xem (cùng TreeActivity). */
+    fun moCayChiXem(activity: Activity, idKhongGian: Int) =
+        activity.startActivity(
+            Intent(activity, TreeActivity::class.java)
+                .putExtra(TreeActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+                .putExtra(TreeActivity.EXTRA_CHI_XEM, true)
+        )
+
+    /** GD-24 → GD-25. Số liệu lấy từ GD-24 (đã có sẵn), màn xác nhận không tải lại. */
+    fun moXoaKhongGianHeThong(activity: Activity, idKhongGian: Int, tenKhongGian: String, soThanhVien: Int, soO: Int) =
+        activity.startActivity(
+            Intent(activity, XoaKhongGianHeThongActivity::class.java)
+                .putExtra(XoaKhongGianHeThongActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+                .putExtra(XoaKhongGianHeThongActivity.EXTRA_TEN, tenKhongGian)
+                .putExtra(XoaKhongGianHeThongActivity.EXTRA_SO_THANH_VIEN, soThanhVien)
+                .putExtra(XoaKhongGianHeThongActivity.EXTRA_SO_O, soO)
+        )
 }
