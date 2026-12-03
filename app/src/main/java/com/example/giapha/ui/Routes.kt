@@ -26,6 +26,7 @@ import com.example.giapha.ui.space.GanOActivity
 import com.example.giapha.ui.space.CaiDatKhongGianActivity
 import com.example.giapha.ui.space.QuanLyVaiTroActivity
 import com.example.giapha.ui.admin.TaiKhoanHeThongActivity
+import com.example.giapha.ui.admin.ChiTietTaiKhoanActivity
 
 /** Mọi lối đi giữa các màn hình. Dòng ghi "TẠM" sẽ được thay khi làm tới màn đó. */
 object Routes {
@@ -190,6 +191,12 @@ object Routes {
         activity.tam("TẠM: GD-23 Danh sách không gian (bước 11c)")
 
     fun moChiTietTaiKhoan(activity: Activity, idTaiKhoan: Int) =
-        activity.tam("TẠM: GD-22 Chi tiết tài khoản (bước 11b)")
+        activity.startActivity(
+            Intent(activity, ChiTietTaiKhoanActivity::class.java)
+                .putExtra(ChiTietTaiKhoanActivity.EXTRA_ID_TAI_KHOAN, idTaiKhoan)
+        )
+
+    fun moChiTietKhongGianHeThong(activity: Activity, idKhongGian: Int) =
+        activity.tam("TẠM: GD-24 Chi tiết không gian (bước 11d)")
 
 }
