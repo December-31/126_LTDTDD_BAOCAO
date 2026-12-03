@@ -112,13 +112,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.admin.TaiKhoanHeThongActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
             android:name=".ui.admin.ChiTietTaiKhoanActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.admin.AdminHomeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".MainActivity"
