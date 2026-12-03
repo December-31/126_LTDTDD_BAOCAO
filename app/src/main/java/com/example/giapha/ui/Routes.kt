@@ -20,6 +20,11 @@ import com.example.giapha.ui.person.BioEditActivity
 import com.example.giapha.ui.person.ThanhTuuActivity
 import com.example.giapha.ui.person.AnhDaiDienActivity
 import com.example.giapha.ui.space.MemberListActivity
+import com.example.giapha.ui.space.InviteMemberActivity
+import com.example.giapha.ui.space.InviteCodeActivity
+import com.example.giapha.ui.space.GanOActivity
+import com.example.giapha.ui.space.CaiDatKhongGianActivity
+import com.example.giapha.ui.space.QuanLyVaiTroActivity
 
 /** Mọi lối đi giữa các màn hình. Dòng ghi "TẠM" sẽ được thay khi làm tới màn đó. */
 object Routes {
@@ -132,18 +137,44 @@ object Routes {
         )
 
     fun moMoiThanhVien(activity: Activity, idKhongGian: Int) =
-        activity.tam("TẠM: GD-15 Mời thành viên")
+        activity.startActivity(
+            Intent(activity, InviteMemberActivity::class.java)
+                .putExtra(InviteMemberActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
 
     fun moGanO(activity: Activity, idKhongGian: Int, idTaiKhoan: Int) =
-        activity.tam("TẠM: GD-17 Gán Ô cho tài khoản #$idTaiKhoan")
+        activity.startActivity(
+            Intent(activity, GanOActivity::class.java)
+                .putExtra(GanOActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+                .putExtra(GanOActivity.EXTRA_ID_TAI_KHOAN, idTaiKhoan)
+        )
+
+    /** GD-17 → GD-07 (thêm mới) kèm cờ "tạo Ô rồi gán luôn cho tài khoản này". Trả Intent để GD-17 mở bằng ActivityResult. */
+    fun intentThemOVaGan(activity: Activity, idKhongGian: Int, idTaiKhoan: Int): Intent =
+        Intent(activity, PersonFormActivity::class.java)
+            .putExtra(PersonFormActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+            .putExtra(PersonFormActivity.EXTRA_ID_TAI_KHOAN_GAN, idTaiKhoan)
+
     fun moMaMoi(activity: Activity, idKhongGian: Int) =
-        activity.tam("TẠM: GD-16 Mã mời")
+        activity.startActivity(
+            Intent(activity, InviteCodeActivity::class.java)
+                .putExtra(InviteCodeActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
 
     fun moCaiDatKhongGian(activity: Activity, idKhongGian: Int) =
-        activity.tam("TẠM: GD-18 Cài đặt Không gian")
+        activity.startActivity(
+            Intent(activity, CaiDatKhongGianActivity::class.java)
+                .putExtra(CaiDatKhongGianActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
+
+    /** Về GD-03 và đóng mọi màn cũ (dùng sau khi xóa không gian ở GD-18). */
+    fun veDanhSachKhongGian(activity: Activity) = activity.moMoi(SpaceListActivity::class.java)
 
     fun moQuanLyVaiTro(activity: Activity, idKhongGian: Int) =
-        activity.tam("TẠM: GD-19 Quản lý vai trò")
+        activity.startActivity(
+            Intent(activity, QuanLyVaiTroActivity::class.java)
+                .putExtra(QuanLyVaiTroActivity.EXTRA_ID_KHONG_GIAN, idKhongGian)
+        )
 
     fun moHoSo(activity: Activity) =
         activity.startActivity(Intent(activity, ProfileActivity::class.java))

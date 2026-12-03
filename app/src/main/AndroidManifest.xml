@@ -4,6 +4,7 @@
 
     <application
         android:allowBackup="true"
+        android:name=".GiaPhaApp"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -46,16 +47,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.person.BioActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".ui.person.BioEditActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize|stateVisible" />
-
-        <activity
             android:name=".ui.person.PersonDetailActivity"
             android:exported="false" />
 
@@ -73,11 +64,50 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.person.BioActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.person.BioEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
             android:name=".ui.person.ThanhTuuActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.person.AnhDaiDienActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.CropAnhActivity"
+            android:exported="false" />
+
         <activity
             android:name=".ui.space.MemberListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.InviteMemberActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.GanOActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.CaiDatKhongGianActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.QuanLyVaiTroActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -87,12 +117,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.person.AnhDaiDienActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".ui.person.CropAnhActivity"
+            android:name=".ui.space.InviteCodeActivity"
             android:exported="false" />
     </application>
 

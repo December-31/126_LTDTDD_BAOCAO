@@ -147,7 +147,14 @@ data class DanhSachThanhVien(
     val toi: ThanVienTrongKGian,
     val thanhVien: List<DongThanhVien>
 )
-
+/** Kết quả tìm tài khoản theo SĐT để mời vào một không gian (GD-15). */
+data class KetQuaTimSdt(
+    val idTaiKhoan: Int,
+    val tenHienThi: String,
+    val sdt: String,
+    val vaiTroHienTai: VaiTro?,    // khác null: đã có vai trò trong không gian này (đang hoạt động hoặc bị chặn)
+    val biChan: Boolean
+)
 /** Nội dung tiểu sử đang có. Ô chưa có tiểu sử thì tieuSu = null. */
 data class TieuSuO(
     val noiDung: String,
@@ -274,4 +281,37 @@ interface Repository {
     // ---- Danh sách thành viên (GD-14) ----
     /** Mọi vai trò trong không gian đều xem được. Không gồm người đã rời; người bị chặn xếp cuối. */
     fun danhSachThanhVien(idKhongGian: Int): Kq<DanhSachThanhVien>
+    // ---- Mời thành viên trực tiếp (GD-15) ----
+    /** Admin/Quản lý. Tìm chính xác theo SĐT trên toàn hệ thống. Ok(null) = không có tài khoản nào. */
+    fun timTaiKhoanTheoSdt(idKhongGian: Int, sdt: String): Kq<KetQuaTimSdt?>
+    /** Admin/Quản lý. Thêm một tài khoản đã có vào không gian với vai trò Thành viên hờ. */
+    fun moiTrucTiep(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit>
+    // ---- Mã mời (GD-16) ----
+    /** Admin, Quản lý, Thành viên, Thành viên hờ (không phải Khách tạm). Mã dùng một lần, hiệu lực 5 phút. */
+    fun taoMaMoi(idKhongGian: Int): Kq<MaCode>
+
+    // ---- Gán Ô cho Thành viên hờ (GD-17) ----
+    /** Admin/Quản lý. Tìm Ô theo tên trong các Ô chưa được gán cho tài khoản nào của không gian. */
+    fun timOChuaGan(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>>
+    /** Admin/Quản lý. Gán Ô cho một Thành viên hờ chưa có Ô, vai trò thành Thành viên. Chặn nếu Ô đã có người gán. */
+    fun ganO(idKhongGian: Int, idTaiKhoan: Int, idO: Int): Kq<Unit>
+    /** Như themO, rồi gán luôn Ô mới cho Thành viên hờ. Lỗi ở bước nào thì không ghi gì. */
+    fun themOVaGan(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?, idTaiKhoan: Int): Kq<OThanhVien>
+
+    // ---- Cài đặt Không gian (GD-18). Chỉ Admin; Quản lý không được. ----
+    /** Đổi tên không gian. Tên trống thì báo lỗi. */
+    fun doiTenKhongGian(idKhongGian: Int, ten: String): Kq<KhongGian>
+    /** Bật/tắt chế độ riêng tư. Khi bật: mọi Khách tạm đang hoạt động bị ngắt truy cập ngay. */
+    fun datRiengTu(idKhongGian: Int, bat: Boolean): Kq<Unit>
+    /** Xóa vĩnh viễn không gian cùng toàn bộ dữ liệu (thứ tự như trong SQL, không dùng CASCADE). */
+    fun xoaKhongGian(idKhongGian: Int): Kq<Unit>
+    // ---- Quản lý vai trò và chặn (GD-19). Chỉ Admin, không tác động lên Admin hay chính mình ----
+    /** Thành viên (đang hoạt động) lên Quản lý. */
+    fun capQuanLy(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit>
+    /** Quản lý xuống Thành viên. */
+    fun haXuongThanhVien(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit>
+    /** Chặn khỏi không gian, lý do tùy chọn. Ghi ngày chặn và người chặn. */
+    fun chanThanhVien(idKhongGian: Int, idTaiKhoan: Int, lyDo: String?): Kq<Unit>
+    /** Gỡ chặn: về Hoạt động, xóa ngày chặn, lý do, người chặn. */
+    fun goChan(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit>
 }

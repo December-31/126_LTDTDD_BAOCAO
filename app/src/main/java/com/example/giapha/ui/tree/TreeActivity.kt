@@ -37,6 +37,11 @@ import com.example.giapha.databinding.DialogLocDoiBinding
 import com.example.giapha.tree.BoLocDoi
 import com.example.giapha.tree.KetQuaBoCuc
 
+/**
+ * GD-06 — Cây gia phả của một Không gian.
+ * Nội dung giống nhau với mọi vai trò; vai trò chỉ quyết định nút "Thêm thành viên" và các mục menu.
+ * Tải lại mỗi lần màn hình hiện lại, để thấy thay đổi từ các màn con (thêm/sửa/xoá).
+ */
 class TreeActivity : AppCompatActivity() {
 
     companion object {
@@ -112,11 +117,11 @@ class TreeActivity : AppCompatActivity() {
         if (n != null) b.tvFilterInfo.text = "Đang lọc $n đời ·"
         val kq = if (moc != null && n != null) LayoutEngine.tinh(du, loc = BoLocDoi(moc, n)) else kqDay
 
-        b.viewport.datDuLieu(kq, du.oThanhVien)
+        b.viewport.datDuLieu(kq, du.oThanhVien, anh = du.anhDangDung)
         daCoCay = true
     }
 
-    // ---- lọc số đời ----
+    // ---- lọc số đời (QUYET_DINH_BO_SUNG mục 3) ----
 
     /** null = lọc được; ngược lại là lý do ngắn hiện trong ngoặc ở mục menu. */
     private fun tinhLyDoKhongLoc(du: DuLieuCay, moc: Int?, kq: KetQuaBoCuc): String? {
@@ -276,6 +281,7 @@ class TreeActivity : AppCompatActivity() {
         var chiSoKhoa = -1
         muc += "Danh sách thành viên" to { Routes.moDanhSachThanhVien(this, idKhongGian) }
         if (vt != VaiTro.KHACH_TAM) muc += "Tạo mã lời mời" to { Routes.moMaMoi(this, idKhongGian) }
+
         // Mọi vai trò đều thấy mục này; ai chưa có Ô thì bị vô hiệu
         val ly = lyDoKhongLoc
         if (ly != null) {
@@ -284,6 +290,7 @@ class TreeActivity : AppCompatActivity() {
         } else {
             muc += (if (locN != null) "Lọc số đời (đang lọc $locN)" else "Lọc số đời") to { moHopLoc() }
         }
+
         if (vt.laQuanTri) {
             val n = duHienTai?.let { danhSachDuongAn(it).size } ?: 0
             muc += "Quan hệ đã ẩn ($n)" to { moQuanHeAn() }
