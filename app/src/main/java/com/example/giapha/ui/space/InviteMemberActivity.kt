@@ -11,7 +11,7 @@ import com.example.giapha.R
 import com.example.giapha.data.Kq
 import com.example.giapha.data.KetQuaTimSdt
 import com.example.giapha.data.LoiApp
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityInviteMemberBinding
 import com.example.giapha.ui.common.applyBottomInsetPadding
 import com.example.giapha.ui.common.attachPhoneFormat
@@ -31,7 +31,7 @@ class InviteMemberActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityInviteMemberBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var idKhongGian = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {

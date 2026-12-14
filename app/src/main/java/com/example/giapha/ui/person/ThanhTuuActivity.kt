@@ -18,7 +18,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.R
 import com.example.giapha.data.DanhSachThanhTuu
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityThanhTuuBinding
 import com.example.giapha.databinding.DialogThanhTuuBinding
 import com.example.giapha.databinding.ItemThanhTuuBinding
@@ -43,7 +43,7 @@ class ThanhTuuActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityThanhTuuBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false

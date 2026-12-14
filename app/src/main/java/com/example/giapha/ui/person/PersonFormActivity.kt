@@ -12,7 +12,7 @@ import com.example.giapha.R
 import com.example.giapha.data.FormO
 import com.example.giapha.data.Kq
 import com.example.giapha.data.soGiayToHopLe
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityPersonFormBinding
 import com.example.giapha.model.GioiTinh
 import com.example.giapha.ui.common.applyBottomInsetPadding
@@ -20,7 +20,6 @@ import com.example.giapha.ui.common.setTextAction
 import com.example.giapha.ui.common.setup
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import android.graphics.Color
 import android.widget.LinearLayout
@@ -42,7 +41,7 @@ class PersonFormActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityPersonFormBinding
     private lateinit var btnSave: TextView
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     private var idKhongGian = 0

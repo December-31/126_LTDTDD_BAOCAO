@@ -15,7 +15,7 @@ import com.example.giapha.R
 import com.example.giapha.data.KetQuaTim
 import com.example.giapha.data.Kq
 import com.example.giapha.data.LoiApp
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityGanOBinding
 import com.example.giapha.databinding.ItemSearchResultBinding
 import com.example.giapha.model.VaiTro
@@ -40,7 +40,7 @@ class GanOActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityGanOBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val handler = Handler(Looper.getMainLooper())
     private val d get() = resources.displayMetrics.density
 

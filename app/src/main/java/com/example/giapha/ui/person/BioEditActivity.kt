@@ -7,7 +7,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityBioEditBinding
 import com.example.giapha.ui.common.applyBottomInsetPadding
 import com.example.giapha.ui.common.setTextAction
@@ -31,7 +31,7 @@ class BioEditActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityBioEditBinding
     private lateinit var btnSave: TextView
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var idKhongGian = 0
     private var idO = 0
     private var goc = ""          // nội dung lúc mở màn; rỗng = chế độ Viết mới

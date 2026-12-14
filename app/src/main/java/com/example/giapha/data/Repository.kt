@@ -246,7 +246,7 @@ data class AnhDaiDienO(
     val lichSu: List<Avatar>
 )
 /**
- * Cửa duy nhất giữa màn hình và dữ liệu. Màn hình không đọc SampleData trực tiếp.
+ * Cửa duy nhất giữa màn hình và dữ liệu. Màn hình không đọc DuLieuMau trực tiếp.
  * Hiện chạy bằng FakeRepository (bộ nhớ); sau này thay bằng bản gọi API.
  * Các nhóm hàm cho bước 8–11 sẽ được thêm vào khi làm tới bước đó.
  */

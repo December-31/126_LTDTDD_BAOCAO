@@ -9,7 +9,7 @@ import androidx.core.content.ContextCompat
 import com.example.giapha.R
 import com.example.giapha.data.ChiTietTaiKhoan
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityChiTietTaiKhoanBinding
 import com.example.giapha.databinding.ItemInfoRowBinding
 import com.example.giapha.databinding.ItemSpaceOfAccountBinding
@@ -41,7 +41,7 @@ class ChiTietTaiKhoanActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityChiTietTaiKhoanBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val fmtNgay = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val fmtGio = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm")
     private var idTaiKhoan = 0

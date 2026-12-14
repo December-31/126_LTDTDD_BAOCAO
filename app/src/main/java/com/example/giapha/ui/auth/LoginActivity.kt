@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.giapha.R
 import com.example.giapha.data.Kq
 import com.example.giapha.data.LoiApp
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityLoginBinding
 import com.example.giapha.ui.Routes
 import com.example.giapha.ui.common.applySystemBarsPadding
@@ -21,7 +21,7 @@ class LoginActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityLoginBinding
     private lateinit var otp: OtpBlock
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var phone = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {

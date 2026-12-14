@@ -5,7 +5,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.data.TieuSuVaBinhLuan
 import com.example.giapha.databinding.ActivityBioBinding
 import com.example.giapha.databinding.ItemCommentBinding
@@ -32,7 +32,7 @@ class BioActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityBioBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var idO = 0
