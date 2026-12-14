@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat
 import com.example.giapha.R
 import com.example.giapha.databinding.DialogConfirmBinding
 
-fun Context.showConfirmDialog(
+fun Context.hienHopXacNhan(
     title: String,
     message: String,
     confirmText: String = "Xác nhận",

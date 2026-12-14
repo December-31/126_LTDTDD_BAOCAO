@@ -20,9 +20,9 @@ import com.example.giapha.databinding.ActivityGanOBinding
 import com.example.giapha.databinding.ItemSearchResultBinding
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
+import com.example.giapha.ui.common.lotLeDay
 import com.example.giapha.ui.common.hienCuaO
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.datTieuDe
 
 /**
  * GD-17 — Gán Ô cho Thành viên hờ. Chỉ Admin, Quản lý. Vào từ nút "Gán Ô" ở GD-14.
@@ -78,8 +78,8 @@ class GanOActivity : AppCompatActivity() {
 
         b = ActivityGanOBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Gán Ô — $tenHo")
-        b.bottomBar.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Gán Ô — $tenHo")
+        b.bottomBar.lotLeDay()
         b.tvIntro.text = "Chọn Ô đại diện cho $tenHo trên cây gia phả, hoặc tạo Ô mới nếu chưa có."
 
         b.cardChon.setOnClickListener { if (!dangGan) chonNhanhCoSan() }

@@ -8,8 +8,8 @@ import com.example.giapha.data.Kq
 import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityJoinCodeBinding
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datTieuDe
 
 /** GD-05 — Nhập mã lời mời để xem tạm một không gian (Khách tạm). */
 class JoinCodeActivity : AppCompatActivity() {
@@ -21,8 +21,8 @@ class JoinCodeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityJoinCodeBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Nhập mã lời mời")
-        b.root.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Nhập mã lời mời")
+        b.root.lotLeDay()
 
         b.etCode.doAfterTextChanged {
             b.btnConfirm.isEnabled = !it.isNullOrBlank()

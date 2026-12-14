@@ -16,8 +16,8 @@ import com.example.giapha.data.Kq
 import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityInviteCodeBinding
 import com.example.giapha.model.VaiTro
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datTieuDe
 import java.time.Duration
 import java.time.ZoneId
 import java.util.Locale
@@ -54,10 +54,10 @@ class InviteCodeActivity : AppCompatActivity() {
 
         b = ActivityInviteCodeBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Mã mời")
+        b.appBar.datTieuDe(this, "Mã mời")
         b.appBar.btnBack.setImageResource(R.drawable.ic_close_white)
         b.appBar.btnBack.contentDescription = "Đóng"
-        b.scroll.applyBottomInsetPadding()
+        b.scroll.lotLeDay()
         b.ringExpired.progress = 0f
 
         b.btnCreate.setOnClickListener { tao() }

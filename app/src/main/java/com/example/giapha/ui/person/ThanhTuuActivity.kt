@@ -23,9 +23,9 @@ import com.example.giapha.databinding.ActivityThanhTuuBinding
 import com.example.giapha.databinding.DialogThanhTuuBinding
 import com.example.giapha.databinding.ItemThanhTuuBinding
 import com.example.giapha.model.ThanhTuu
-import com.example.giapha.ui.common.applyBottomMarginInset
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.canLeDay
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.Year
 
@@ -56,8 +56,8 @@ class ThanhTuuActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "Thành tựu")
-        b.fab.applyBottomMarginInset()
+        b.appBar.datTieuDe(this, "Thành tựu")
+        b.fab.canLeDay()
         b.fab.setOnClickListener { hopThanhTuu(null) }
         b.btnAddEmpty.setOnClickListener { hopThanhTuu(null) }
     }
@@ -222,7 +222,7 @@ class ThanhTuuActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ xóa
 
     private fun hoiXoa(t: ThanhTuu) {
-        showConfirmDialog(
+        hienHopXacNhan(
             title = "Xóa thành tựu \"${t.tenThanhTuu}\"?",
             message = "",
             confirmText = "Xóa",

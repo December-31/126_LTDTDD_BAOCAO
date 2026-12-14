@@ -13,11 +13,11 @@ import com.example.giapha.data.KetQuaTimSdt
 import com.example.giapha.data.LoiApp
 import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityInviteMemberBinding
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.attachPhoneFormat
-import com.example.giapha.ui.common.formatPhone
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.ganDinhDangSdt
+import com.example.giapha.ui.common.dinhDangSdt
 import com.example.giapha.ui.common.hienCuaO
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.datTieuDe
 import com.google.android.material.snackbar.Snackbar
 
 /**
@@ -41,15 +41,15 @@ class InviteMemberActivity : AppCompatActivity() {
 
         b = ActivityInviteMemberBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Mời thành viên")
-        b.body.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Mời thành viên")
+        b.body.lotLeDay()
 
         b.noteJoined.background = GradientDrawable().apply {
             cornerRadius = 12 * resources.displayMetrics.density
             setColor(getColor(R.color.green_light))
         }
 
-        b.etPhone.attachPhoneFormat { digits -> khiDoiSo(digits) }
+        b.etPhone.ganDinhDangSdt { digits -> khiDoiSo(digits) }
         b.ivClear.setOnClickListener { b.etPhone.setText("") }
 
         // Mở màn là gõ được ngay, như thiết kế
@@ -89,7 +89,7 @@ class InviteMemberActivity : AppCompatActivity() {
         hienNhom(b.groupResult)
         b.avatar.hienCuaO(null, k.tenHienThi)
         b.tvName.text = k.tenHienThi
-        b.tvPhone.text = formatPhone(k.sdt)
+        b.tvPhone.text = dinhDangSdt(k.sdt)
 
         val vt = k.vaiTroHienTai
         if (vt == null) {

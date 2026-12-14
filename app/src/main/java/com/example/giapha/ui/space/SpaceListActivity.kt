@@ -28,10 +28,10 @@ import com.example.giapha.databinding.DialogCreateSpaceBinding
 import com.example.giapha.databinding.ItemSpaceBinding
 import com.example.giapha.ui.Routes
 import com.example.giapha.ui.common.ChamNgoaiAnBanPhim
-import com.example.giapha.ui.common.applySystemBarsPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setRoleBadge
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeHeThong
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datNhanVaiTro
+import com.example.giapha.ui.common.datTieuDe
 
 /** GD-03 — Danh sách Không gian của tôi. */
 class SpaceListActivity : AppCompatActivity() {
@@ -50,12 +50,12 @@ class SpaceListActivity : AppCompatActivity() {
         setContentView(b.root)
 
         // Thanh tiêu đề: dùng nút bên trái làm nút mở sidebar
-        b.appBar.setup(this, "Không gian của tôi")
+        b.appBar.datTieuDe(this, "Không gian của tôi")
         b.appBar.btnBack.setImageResource(R.drawable.ic_menu)
         b.appBar.btnBack.contentDescription = "Mở menu"
         b.appBar.btnBack.setOnClickListener { b.drawer.openDrawer(GravityCompat.START) }
 
-        b.drawerPanel.applySystemBarsPadding()
+        b.drawerPanel.lotLeHeThong()
         keepFabAboveNavBar()
 
         b.rvSpaces.layoutManager = LinearLayoutManager(this)
@@ -106,7 +106,7 @@ class SpaceListActivity : AppCompatActivity() {
 
     private fun bindAccount() {
         val tk = repo.taiKhoanHienTai() ?: return Routes.dangXuat(this)
-        b.tvAvatar.text = initialOf(tk.tenHienThi)
+        b.tvAvatar.text = chuCaiDau(tk.tenHienThi)
         b.tvAccountName.text = tk.tenHienThi
         b.tvAccountPhone.text = tk.sdt
     }
@@ -197,7 +197,7 @@ private class SpaceAdapter(
         val item = items[position]
         h.b.tvName.text = item.khongGian.tenKhongGian
         h.b.ivLock.visibility = if (item.khongGian.cheDoRiengTu) View.VISIBLE else View.GONE
-        h.b.badge.setRoleBadge(item.vaiTro.db)
+        h.b.badge.datNhanVaiTro(item.vaiTro.db)
         h.b.root.setOnClickListener { onClick(item) }
     }
 }

@@ -26,9 +26,9 @@ import com.example.giapha.model.VaiTro
 import com.example.giapha.tree.BoCucCay
 import com.example.giapha.tree.NutQuanHe
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomMarginInset
-import com.example.giapha.ui.common.setAction
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.canLeDay
+import com.example.giapha.ui.common.datNutHanhDong
+import com.example.giapha.ui.common.datTieuDe
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.LayoutInflater
@@ -71,9 +71,9 @@ class TreeActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         chiXem = intent.getBooleanExtra(EXTRA_CHI_XEM, false)
 
-        b.appBar.setup(this, "")
-        b.fab.applyBottomMarginInset()
-        b.btnFilter.applyBottomMarginInset()
+        b.appBar.datTieuDe(this, "")
+        b.fab.canLeDay()
+        b.btnFilter.canLeDay()
         b.fab.setOnClickListener { Routes.moThemO(this, idKhongGian) }
         b.bandReadOnly.visibility = if (chiXem) View.VISIBLE else View.GONE
         if (!chiXem) {
@@ -347,7 +347,7 @@ class TreeActivity : AppCompatActivity() {
 
     private fun datNutBenPhai(riengTu: Boolean) {
         val dp = resources.displayMetrics.density
-        b.appBar.setAction(this, R.drawable.ic_more_vert, "Menu") { }
+        b.appBar.datNutHanhDong(this, R.drawable.ic_more_vert, "Menu") { }
         val nutBaCham = b.appBar.actionContainer.getChildAt(0)
         nutBaCham.setOnClickListener { moMenu(it) }
 
