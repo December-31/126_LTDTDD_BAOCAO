@@ -3,10 +3,10 @@ plugins {
 }
 
 android {
-    namespace = "com.example.giapha"
-    buildFeatures {
+    buildFeatures{
         viewBinding = true
     }
+    namespace = "com.example.giapha"
     compileSdk {
         version = release(37)
     }
@@ -24,7 +24,8 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
+                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -36,6 +37,8 @@ android {
 
 dependencies {
     implementation("androidx.viewpager2:viewpager2:1.1.0")
+    implementation("androidx.cardview:cardview:1.0.0")
+    implementation("com.google.android.material:material:1.12.0")
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
