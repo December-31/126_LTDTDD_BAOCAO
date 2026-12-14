@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.R
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityCaiDatKhongGianBinding
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
@@ -33,7 +33,7 @@ class CaiDatKhongGianActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityCaiDatKhongGianBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val handler = Handler(Looper.getMainLooper())
 
     private var idKhongGian = 0

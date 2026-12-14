@@ -16,7 +16,7 @@ import com.example.giapha.data.DuLieuCay
 import com.example.giapha.data.DuongAn
 import com.example.giapha.data.danhSachDuongAn
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
 import com.example.giapha.databinding.ActivityTreeBinding
@@ -36,7 +36,6 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import com.example.giapha.databinding.DialogLocDoiBinding
 import com.example.giapha.tree.BoLocDoi
-import com.example.giapha.tree.KetQuaBoCuc
 import com.example.giapha.tree.DuLieuGoi
 import com.example.giapha.tree.QuanHeGoi
 
@@ -53,7 +52,7 @@ class TreeActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityTreeBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var idKhongGian = 0
     private var chiXem = false
     private var vaiTro: VaiTro? = null

@@ -6,7 +6,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.giapha.R
 import com.example.giapha.data.ChiTietKhongGianHeThong
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityChiTietKhongGianHeThongBinding
 import com.example.giapha.databinding.ItemInfoRowBadgeBinding
 import com.example.giapha.databinding.ItemInfoRowBinding
@@ -34,7 +34,7 @@ class ChiTietKhongGianHeThongActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityChiTietKhongGianHeThongBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val fmtNgay = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var daCoDuLieu = false

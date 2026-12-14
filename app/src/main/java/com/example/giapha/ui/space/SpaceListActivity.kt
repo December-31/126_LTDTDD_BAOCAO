@@ -22,7 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.giapha.R
 import com.example.giapha.data.Kq
 import com.example.giapha.data.KhongGianCuaToi
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivitySpaceListBinding
 import com.example.giapha.databinding.DialogCreateSpaceBinding
 import com.example.giapha.databinding.ItemSpaceBinding
@@ -37,7 +37,7 @@ import com.example.giapha.ui.common.setup
 class SpaceListActivity : AppCompatActivity() {
 
     private lateinit var b: ActivitySpaceListBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private val adapter = SpaceAdapter { Routes.moKhongGian(this, it.khongGian.idKhongGian) }
     private val chamNgoai = ChamNgoaiAnBanPhim(this)
 

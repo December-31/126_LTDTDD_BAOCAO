@@ -14,7 +14,7 @@ import com.example.giapha.R
 import com.example.giapha.data.DanhSachThanhVien
 import com.example.giapha.data.DongThanhVien
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityMemberListBinding
 import com.example.giapha.databinding.ItemMemberBinding
 import com.example.giapha.model.ThanVienTrongKGian
@@ -41,7 +41,7 @@ class MemberListActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityMemberListBinding
-    private val repo get() = Services.repository
+    private val repo get() = DichVu.repository
     private var idKhongGian = 0
     private var daCoDuLieu = false
 

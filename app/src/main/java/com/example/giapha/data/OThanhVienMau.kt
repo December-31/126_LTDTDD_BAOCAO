@@ -4,7 +4,7 @@ import com.example.giapha.model.*
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-object SamplePeople {
+object OThanhVienMau {
     private fun d(s: String) = LocalDate.parse(s)
     private fun dt(s: String) = LocalDateTime.parse(s)
 
