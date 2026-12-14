@@ -4,6 +4,7 @@
 
     <application
         android:allowBackup="true"
+        android:name=".GiaPhaApp"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -12,15 +13,130 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GiaPha">
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.auth.LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.auth.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.SpaceListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.profile.ProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.JoinCodeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.tree.TreeActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.PersonDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.ParentRelationActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.MarriageActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.PersonFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.person.BioActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.person.BioEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
+            android:name=".ui.person.ThanhTuuActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.person.AnhDaiDienActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.person.CropAnhActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.space.MemberListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.InviteMemberActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.GanOActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.CaiDatKhongGianActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.QuanLyVaiTroActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.admin.ChiTietTaiKhoanActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.admin.AdminHomeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.admin.ChiTietKhongGianHeThongActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.admin.XoaKhongGianHeThongActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.space.InviteCodeActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

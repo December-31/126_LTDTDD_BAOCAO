@@ -4,13 +4,16 @@ plugins {
 
 android {
     namespace = "com.example.giapha"
+    buildFeatures {
+        viewBinding = true
+    }
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
         applicationId = "com.example.giapha"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -32,6 +35,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
