@@ -9,10 +9,10 @@ import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.data.Kq
 import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityBioEditBinding
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setTextAction
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datChuHanhDong
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.text.NumberFormat
 import java.util.Locale
@@ -51,9 +51,9 @@ class BioEditActivity : AppCompatActivity() {
 
         b = ActivityBioEditBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, if (goc.isEmpty()) "Viết tiểu sử" else "Sửa tiểu sử")
-        btnSave = b.appBar.setTextAction(this, "Lưu") { luu() }
-        b.content.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, if (goc.isEmpty()) "Viết tiểu sử" else "Sửa tiểu sử")
+        btnSave = b.appBar.datChuHanhDong(this, "Lưu") { luu() }
+        b.content.lotLeDay()
 
         b.etBio.setText(goc)
         b.etBio.doAfterTextChanged { capNhat() }
@@ -64,7 +64,7 @@ class BioEditActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!coThayDoi()) { thoat(this); return }
-                showConfirmDialog(
+                hienHopXacNhan(
                     title = "Bỏ qua thay đổi?",
                     message = "Nội dung bạn đang viết sẽ không được lưu.",
                     confirmText = "Bỏ qua",

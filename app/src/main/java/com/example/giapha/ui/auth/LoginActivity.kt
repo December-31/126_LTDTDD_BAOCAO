@@ -10,11 +10,11 @@ import com.example.giapha.data.LoiApp
 import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityLoginBinding
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applySystemBarsPadding
-import com.example.giapha.ui.common.attachPhoneFormat
-import com.example.giapha.ui.common.formatPhone
-import com.example.giapha.ui.common.isValidPhone
-import com.example.giapha.ui.common.setLightStatusBar
+import com.example.giapha.ui.common.lotLeHeThong
+import com.example.giapha.ui.common.ganDinhDangSdt
+import com.example.giapha.ui.common.dinhDangSdt
+import com.example.giapha.ui.common.sdtHopLe
+import com.example.giapha.ui.common.datThanhTrangThaiSang
 
 /** GD-02 — Đăng nhập bằng SĐT + OTP. */
 class LoginActivity : AppCompatActivity() {
@@ -28,20 +28,20 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.root.applySystemBarsPadding()
-        setLightStatusBar(true)
+        b.root.lotLeHeThong()
+        datThanhTrangThaiSang(true)
 
         otp = OtpBlock(b.otpBlock)
         otp.onChanged = { b.btnConfirm.isEnabled = otp.isFull }
         otp.onResend = {
-            if (repo.guiMaDangNhap(phone).laOk) otp.show(formatPhone(phone))
+            if (repo.guiMaDangNhap(phone).laOk) otp.show(dinhDangSdt(phone))
         }
 
-        b.phoneInput.etPhone.attachPhoneFormat { digits ->
+        b.phoneInput.etPhone.ganDinhDangSdt { digits ->
             phone = digits
             showPhoneError(null)
             if (otp.isVisible) resetOtp()          // đổi số thì phải gửi mã lại
-            b.btnSend.isEnabled = isValidPhone(digits)
+            b.btnSend.isEnabled = sdtHopLe(digits)
         }
 
         b.btnSend.setOnClickListener {
@@ -51,7 +51,7 @@ class LoginActivity : AppCompatActivity() {
                     b.btnSend.visibility = View.GONE
                     b.btnConfirm.visibility = View.VISIBLE
                     b.btnConfirm.isEnabled = false
-                    otp.show(formatPhone(phone))
+                    otp.show(dinhDangSdt(phone))
                 }
             }
         }
