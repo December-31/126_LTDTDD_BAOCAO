@@ -48,7 +48,7 @@
         android:layout_marginTop="16dp"
         android:text="Loại quan hệ" />
 
-    <com.example.giapha.ui.common.SegmentedControl
+    <com.example.giapha.ui.common.ThanhChuyenMucView
         android:id="@+id/segType"
         android:layout_width="match_parent"
         android:layout_height="52dp"

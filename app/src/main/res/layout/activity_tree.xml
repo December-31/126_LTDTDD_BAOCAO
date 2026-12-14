@@ -128,13 +128,13 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <com.example.giapha.tree.TreeViewport
+        <com.example.giapha.tree.KhungCayView
             android:id="@+id/viewport"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@color/bg_screen" />
 
-        <com.example.giapha.ui.common.StateView
+        <com.example.giapha.ui.common.TrangThaiView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />

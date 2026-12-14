@@ -36,14 +36,14 @@ import com.example.giapha.ui.common.showConfirmDialog
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.example.giapha.ui.common.AnhLoader
+import com.example.giapha.ui.common.BoNapAnh
 import com.example.giapha.model.KhungAvatar
 import com.example.giapha.model.HieuUngAvatar
 import com.example.giapha.ui.common.hienCuaO
 
 /**
  * GD-08 — Chi tiết Ô thành viên.
- * Mọi vai trò xem được; nút hành động và dòng CCCD hiện theo quyền.
+ * Mọi vai trò xem được; nút hành động và dòng CCCD/CMND hiện theo quyền.
  * Tải lại mỗi lần hiện lại để thấy thay đổi từ màn con.
  */
 class PersonDetailActivity : AppCompatActivity() {
@@ -117,7 +117,7 @@ class PersonDetailActivity : AppCompatActivity() {
         // ảnh đại diện: ảnh thật nếu có, không thì chữ cái đầu
         val g = ct.anhDangDung
         b.avatarView.hien(
-            AnhLoader.tai(this, g?.duongDanAnh), initialOf(o.hoTen),
+            BoNapAnh.tai(this, g?.duongDanAnh), initialOf(o.hoTen),
             KhungAvatar.fromDb(g?.loaiKhung), HieuUngAvatar.fromDb(g?.hieuUng)
         )
         b.ivCrown.visibility = if (o.laTruongToc) View.VISIBLE else View.GONE

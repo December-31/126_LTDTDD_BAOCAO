@@ -3,10 +3,6 @@ package com.example.giapha.data
 import com.example.giapha.model.*
 import java.time.LocalDateTime
 
-/**
- * Bản dữ liệu cứng: giữ mọi thứ trong bộ nhớ, khởi tạo từ DuLieuMau.
- * Mỗi lần chạy app là bắt đầu lại từ đầu (không lưu file, không nhớ đăng nhập).
- */
 class FakeRepository : Repository {
 
     private val taiKhoan = DuLieuMau.taiKhoan.toMutableList()
@@ -989,7 +985,6 @@ class FakeRepository : Repository {
                 )
             }
             .sortedWith(compareBy({ it.biChan }, { it.vaiTro.ordinal }, { it.tenHienThi }))
-
     // ---------------- Mời thành viên trực tiếp (GD-15) ----------------
 
     private fun quyenMoi(idKhongGian: Int): Kq.Loi? =
@@ -1240,7 +1235,9 @@ class FakeRepository : Repository {
         thanVien[i] = t.copy(trangThai = TrangThaiThanhVien.HOAT_DONG, ngayCam = null, lyDoCam = null, idNguoiCam = null)
         return Kq.Ok(Unit)
     }
+    // ---------------- AdminApp (GD-21 → GD-25) ----------------
 
+    /** Chỉ tài khoản AdminApp. Dùng lại cho các hàm AdminApp ở 11b đến 11e. */
     private fun quyenAdminApp(): Kq.Loi? =
         if (nhanDang()?.loaiTaiKhoan == LoaiTaiKhoan.ADMIN_APP) null
         else loi(LoiApp.KHONG_CO_QUYEN, "Chỉ quản trị hệ thống mới có quyền thực hiện thao tác này")
@@ -1257,7 +1254,6 @@ class FakeRepository : Repository {
         val t = trang.coerceIn(1, tongTrang)
         return Kq.Ok(TrangTaiKhoan(loc.drop((t - 1) * coSo).take(coSo), t, tongTrang, loc.size))
     }
-
     override fun danhSachKhongGianHeThong(loc: BoLocKhongGian, trang: Int): Kq<TrangKhongGianHeThong> {
         if (giaLapLoi) return matKetNoi()
         quyenAdminApp()?.let { return it }
@@ -1287,7 +1283,6 @@ class FakeRepository : Repository {
         val t = trang.coerceIn(1, tongTrang)
         return Kq.Ok(TrangKhongGianHeThong(loc2.drop((t - 1) * coSo).take(coSo), t, tongTrang, loc2.size))
     }
-
     override fun chiTietTaiKhoan(idTaiKhoan: Int): Kq<ChiTietTaiKhoan> {
         if (giaLapLoi) return matKetNoi()
         quyenAdminApp()?.let { return it }

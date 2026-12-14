@@ -109,7 +109,7 @@
                     android:layout_marginTop="16dp"
                     android:text="Giới tính" />
 
-                <com.example.giapha.ui.common.SegmentedControl
+                <com.example.giapha.ui.common.ThanhChuyenMucView
                     android:id="@+id/segGender"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
@@ -172,7 +172,7 @@
                     android:inputType="textCapWords"
                     android:maxLength="100" />
 
-                <!-- CCCD -->
+                <!-- CCCD/CMND -->
                 <TextView
                     style="@style/Widget.GiaPha.FieldLabel"
                     android:layout_width="wrap_content"
@@ -190,6 +190,7 @@
                     android:importantForAutofill="no"
                     android:inputType="number"
                     android:maxLength="12" />
+
                 <TextView
                     android:id="@+id/tvCccdError"
                     android:layout_width="match_parent"

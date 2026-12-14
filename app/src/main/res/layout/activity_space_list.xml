@@ -6,6 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_screen">
 
+    <!-- Nội dung chính -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -46,7 +47,7 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="112dp" />
 
-                <com.example.giapha.ui.common.StateView
+                <com.example.giapha.ui.common.TrangThaiView
                     android:id="@+id/stateView"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
@@ -67,6 +68,7 @@
             app:iconTint="@color/white" />
     </FrameLayout>
 
+    <!-- Sidebar -->
     <LinearLayout
         android:id="@+id/drawerPanel"
         android:layout_width="300dp"
