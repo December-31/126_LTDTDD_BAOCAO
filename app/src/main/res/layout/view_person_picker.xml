@@ -39,6 +39,7 @@
             android:textColorHint="@color/text_hint"
             android:textSize="16sp" />
     </LinearLayout>
+
     <!-- Sau khi chọn: chỉ còn đúng một dòng người đã chọn + nút "Đổi người" -->
     <LinearLayout
         android:id="@+id/selectedBox"
@@ -129,7 +130,7 @@
             android:layout_marginTop="16dp"
             android:text="Loại quan hệ" />
 
-        <com.example.giapha.ui.common.SegmentedControl
+        <com.example.giapha.ui.common.ThanhChuyenMucView
             android:id="@+id/segType"
             android:layout_width="match_parent"
             android:layout_height="52dp"

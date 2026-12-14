@@ -61,6 +61,7 @@ data class FormO(
     val conSong: Boolean,
     val ngayMat: LocalDate?
 )
+
 /**
  * Số CCCD/CMND: được để trống (null, vì người lớn tuổi có thể không có), hoặc đúng 9 số (CMND cũ), hoặc đúng 12 số (CCCD).
  * Dùng chung cho form và repository.
@@ -157,7 +158,6 @@ data class DanhSachThanhVien(
     val toi: ThanVienTrongKGian,
     val thanhVien: List<DongThanhVien>
 )
-
 /** Một trang tài khoản toàn hệ thống (GD-21). trang đã được ép vào khoảng hợp lệ. */
 data class TrangTaiKhoan(
     val ds: List<TaiKhoan>,
@@ -245,11 +245,7 @@ data class AnhDaiDienO(
     val dangDung: Avatar?,
     val lichSu: List<Avatar>
 )
-/**
- * Cửa duy nhất giữa màn hình và dữ liệu. Màn hình không đọc DuLieuMau trực tiếp.
- * Hiện chạy bằng FakeRepository (bộ nhớ); sau này thay bằng bản gọi API.
- * Các nhóm hàm cho bước 8–11 sẽ được thêm vào khi làm tới bước đó.
- */
+
 interface Repository {
 
     // ---- Tài khoản (GD-01, 02, 04) ----
