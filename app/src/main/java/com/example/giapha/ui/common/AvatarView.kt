@@ -18,7 +18,7 @@ import kotlin.math.max
  *  - dạng "avatars/nam_20250910.jpg" của dữ liệu mẫu: tìm ảnh trong res/drawable theo tên không đuôi
  *    ("nam_20250910"). Không có thì trả null và màn hình hiện chữ cái đầu thay ảnh.
  */
-object AnhLoader {
+object BoNapAnh {
     private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -82,9 +82,9 @@ class AvatarView @JvmOverloads constructor(
     private var banKinhDp: Float? = null
     private var lamMo = false
 
-    private val nau = ContextCompat.getColor(context, R.color.brown_primary)
+    private val nau = ContextCompat.getColor(context, R.color.nau_chinh)
     private val paintAnh = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val paintNen = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.green_light) }
+    private val paintNen = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.xanh_nhat) }
     private val paintChu = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = nau
         textAlign = Paint.Align.CENTER

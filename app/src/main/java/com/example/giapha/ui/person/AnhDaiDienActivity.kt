@@ -15,9 +15,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.example.giapha.data.AnhDaiDienO
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityAnhDaiDienBinding
 import com.example.giapha.databinding.DialogAvatarHistoryBinding
 import com.example.giapha.databinding.ItemAvatarHistoryBinding
@@ -25,15 +28,16 @@ import com.example.giapha.databinding.ItemAvatarOptionBinding
 import com.example.giapha.model.Avatar
 import com.example.giapha.model.HieuUngAvatar
 import com.example.giapha.model.KhungAvatar
-import com.example.giapha.ui.common.AnhFile
-import com.example.giapha.ui.common.AnhLoader
+import com.example.giapha.ui.common.TepAnh
+import com.example.giapha.ui.common.BoNapAnh
 import com.example.giapha.ui.common.AvatarView
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
-import java.time.format.DateTimeFormatter
 
 /**
  * GD-11 — Quản lý ảnh đại diện của một Ô (chỉ Admin, Quản lý).
@@ -49,8 +53,8 @@ class AnhDaiDienActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityAnhDaiDienBinding
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
+    private var jobTai: Job? = null
     private var idKhongGian = 0
     private var idO = 0
     private var du: AnhDaiDienO? = null
@@ -62,10 +66,11 @@ class AnhDaiDienActivity : AppCompatActivity() {
     private var anhMoi: Bitmap? = null
     private var duongAnhMoi: String? = null
     private var vuaCoKetQua = false
+    private var dangLuu = false           // đang chờ máy chủ: không cho lưu lần hai, không bật lại nút Lưu
 
     private val chonAnh = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@registerForActivityResult
-        AnhFile.kiemTra(this, uri)?.let {
+        TepAnh.kiemTra(this, uri)?.let {
             Snackbar.make(b.root, it, Snackbar.LENGTH_LONG).show()
             return@registerForActivityResult
         }
@@ -80,7 +85,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
     private val cat = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode != Activity.RESULT_OK) return@registerForActivityResult
         val duong = r.data?.getStringExtra(CropAnhActivity.EXTRA_KET_QUA) ?: return@registerForActivityResult
-        val bm = AnhLoader.tai(this, duong, AnhFile.CANH_TOI_DA)
+        val bm = BoNapAnh.tai(this, duong, TepAnh.CANH_TOI_DA)
         if (bm == null) {
             Snackbar.make(b.root, "Không đọc được ảnh vừa cắt", Snackbar.LENGTH_LONG).show()
             return@registerForActivityResult
@@ -99,8 +104,8 @@ class AnhDaiDienActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "Ảnh đại diện")
-        b.content.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Ảnh đại diện")
+        b.content.lotLeDay()
         b.btnUpload.setOnClickListener {
             chonAnh.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
@@ -127,12 +132,15 @@ class AnhDaiDienActivity : AppCompatActivity() {
 
     private fun tai() {
         if (du == null) b.stateView.showLoading()
-        when (val r = repo.anhDaiDienCua(idO)) {
-            is Kq.Loi -> {
-                du = null
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.anhDaiDienCua(idO)) {
+                is Kq.Loi -> {
+                    du = null
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
     }
 
@@ -142,7 +150,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
         du = d
         b.stateView.hide()
         b.appBar.tvTitle.text = "Ảnh đại diện — ${d.o.hoTen}"
-        anhDangDung = AnhLoader.tai(this, d.dangDung?.duongDanAnh)
+        anhDangDung = BoNapAnh.tai(this, d.dangDung?.duongDanAnh)
         khungChon = KhungAvatar.fromDb(d.dangDung?.loaiKhung)
         hieuChon = HieuUngAvatar.fromDb(d.dangDung?.hieuUng)
         veXemTruoc()
@@ -152,7 +160,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
     /** Vẽ lại ảnh lớn, hai hàng thumbnail và nút Lưu theo lựa chọn hiện tại (chưa lưu). */
     private fun veXemTruoc() {
         val d = du ?: return
-        val chu = initialOf(d.o.hoTen)
+        val chu = chuCaiDau(d.o.hoTen)
         val anh = anhMoi ?: anhDangDung
         b.avatarMain.hien(anh, chu, khungChon, hieuChon)
 
@@ -180,19 +188,19 @@ class AnhDaiDienActivity : AppCompatActivity() {
 
         // Lưu bật khi có ảnh mới chưa lưu, hoặc đã đổi khung/hiệu ứng so với bản đang dùng
         val g = d.dangDung
-        b.btnSave.isEnabled = anhMoi != null || (g != null &&
-                (khungChon != KhungAvatar.fromDb(g.loaiKhung) || hieuChon != HieuUngAvatar.fromDb(g.hieuUng)))
+        b.btnSave.isEnabled = !dangLuu && (anhMoi != null || (g != null &&
+                (khungChon != KhungAvatar.fromDb(g.loaiKhung) || hieuChon != HieuUngAvatar.fromDb(g.hieuUng))))
     }
 
     private fun veLichSu(d: AnhDaiDienO) {
         b.gridHistory.removeAllViews()
         b.tvHistoryEmpty.visibility = if (d.lichSu.isEmpty()) View.VISIBLE else View.GONE
         val le = (6 * resources.displayMetrics.density).toInt()
-        val chu = initialOf(d.o.hoTen)
+        val chu = chuCaiDau(d.o.hoTen)
         for (a in d.lichSu) {
             val t = ItemAvatarHistoryBinding.inflate(layoutInflater, b.gridHistory, false)
-            t.avatar.hien(AnhLoader.tai(this, a.duongDanAnh), chu, KhungAvatar.VUONG_BO_GOC, HieuUngAvatar.GOC, khongVien = true, banKinhDp = 12f)
-            t.tvDate.text = a.ngayTao.format(fmt)
+            t.avatar.hien(BoNapAnh.tai(this, a.duongDanAnh), chu, KhungAvatar.VUONG_BO_GOC, HieuUngAvatar.GOC, khongVien = true, banKinhDp = 12f)
+            t.tvDate.text = a.ngayTao.dinhDangNgay()
             t.root.setOnClickListener { hopXemLai(a, t.avatar) }
             val lp = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
                 width = 0
@@ -205,38 +213,54 @@ class AnhDaiDienActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ lưu
 
     private fun luu() {
+        if (dangLuu) return
         val moi = duongAnhMoi
         if (moi != null) { luuAnhMoi(moi); return }
         val g = du?.dangDung ?: return
-        when (val r = repo.suaKieuAnh(g.idAvatar, khungChon.db, hieuChon.db)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            is Kq.Ok -> {
-                tai()
-                Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
+        dangLuu = true
+        b.btnSave.isEnabled = false
+        lifecycleScope.launch {
+            val r = kho.suaKieuAnh(g.idAvatar, khungChon.db, hieuChon.db)
+            dangLuu = false
+            when (r) {
+                is Kq.Loi -> {
+                    b.btnSave.isEnabled = true
+                    b.root.baoLoi(r.thongBao)
+                }
+                is Kq.Ok -> {
+                    tai()
+                    Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
     /** Ảnh mới: chép vào bộ nhớ app rồi ghi thành ảnh đang dùng; ảnh cũ tự chuyển sang lịch sử. */
     private fun luuAnhMoi(tam: String) {
+        dangLuu = true
         b.btnSave.isEnabled = false
-        val dich = runCatching { AnhFile.chepVaoAvatar(this, File(tam), idO) }.getOrNull()
+        val dich = runCatching { TepAnh.chepVaoAvatar(this, File(tam), idO) }.getOrNull()
         if (dich == null) {
+            dangLuu = false
             b.btnSave.isEnabled = true
             Snackbar.make(b.root, "Không lưu được ảnh. Vui lòng thử lại.", Snackbar.LENGTH_LONG).show()
             return
         }
-        when (val r = repo.themAnhDaiDien(idO, dich.absolutePath, khungChon.db, hieuChon.db)) {
-            is Kq.Loi -> {
-                dich.delete()
-                b.btnSave.isEnabled = true
-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            }
-            is Kq.Ok -> {
-                boAnhMoi()
-                tai()
-                b.scroll.post { b.scroll.smoothScrollTo(0, 0) }
-                Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val r = kho.themAnhDaiDien(idO, dich.absolutePath, khungChon.db, hieuChon.db)
+            dangLuu = false
+            when (r) {
+                is Kq.Loi -> {
+                    dich.delete()
+                    b.btnSave.isEnabled = true
+                    b.root.baoLoi(r.thongBao)
+                }
+                is Kq.Ok -> {
+                    boAnhMoi()
+                    tai()
+                    b.scroll.post { b.scroll.smoothScrollTo(0, 0) }
+                    Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -246,24 +270,30 @@ class AnhDaiDienActivity : AppCompatActivity() {
     private fun hopXemLai(a: Avatar, o: AvatarView) {
         val d = DialogAvatarHistoryBinding.inflate(LayoutInflater.from(this))
         d.avatar.hien(
-            AnhLoader.tai(this, a.duongDanAnh), initialOf(du?.o?.hoTen.orEmpty()),
+            BoNapAnh.tai(this, a.duongDanAnh), chuCaiDau(du?.o?.hoTen.orEmpty()),
             KhungAvatar.VUONG_BO_GOC, HieuUngAvatar.GOC, khongVien = true, banKinhDp = 12f
         )
-        d.tvDate.text = "Tải lên ngày ${a.ngayTao.format(fmt)}"
+        d.tvDate.text = "Tải lên ngày ${a.ngayTao.dinhDangNgay()}"
 
         o.datVienChon(true)                       // ô trong lưới đang được xem
         val dialog = AlertDialog.Builder(this).setView(d.root).create()
         dialog.setOnDismissListener { o.datVienChon(false) }
         d.btnClose.setOnClickListener { dialog.dismiss() }
         d.btnReuse.setOnClickListener {
-            when (val r = repo.dungLaiAnh(a.idAvatar)) {
-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    boAnhMoi()          // ảnh mới chưa lưu mà còn đó thì ảnh lớn vẫn hiện nó, không hiện ảnh vừa chọn dùng lại
-                    tai()
-                    b.scroll.post { b.scroll.smoothScrollTo(0, 0) }
-                    Snackbar.make(b.root, "Đã dùng lại ảnh này", Snackbar.LENGTH_SHORT).show()
+            d.btnReuse.isEnabled = false
+            lifecycleScope.launch {
+                when (val r = kho.dungLaiAnh(a.idAvatar)) {
+                    is Kq.Loi -> {
+                        d.btnReuse.isEnabled = true
+                        android.widget.Toast.makeText(this@AnhDaiDienActivity, r.thongBao, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        boAnhMoi()
+                        tai()
+                        b.scroll.post { b.scroll.smoothScrollTo(0, 0) }
+                        Snackbar.make(b.root, "Đã dùng lại ảnh này", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

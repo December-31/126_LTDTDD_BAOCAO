@@ -1,86 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:background="@color/nen_man_hinh"
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
-    <include
-        android:id="@+id/appBar"
-        layout="@layout/view_app_bar"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp" />
+        android:orientation="vertical"
+        android:paddingStart="32dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="24dp">
 
-    <EditText
-        android:id="@+id/etName"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_input"
-        android:hint="Tên hiển thị"
-        android:inputType="textPersonName"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_hint" />
+        <ImageView
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/nen_hinh_tron"
+            android:backgroundTint="@color/dao_nhat"
+            android:contentDescription="Gia phả"
+            android:padding="22dp"
+            android:src="@drawable/bieutuong_logo_cay" />
 
-    <TextView
-        android:id="@+id/tvNameError"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="16dp"
-        android:text="Vui lòng nhập tên"
-        android:textColor="@color/danger"
-        android:textSize="12sp"
-        android:visibility="gone" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/be_vietnam_pro_semibold"
+            android:text="Gia phả"
+            android:textColor="@color/chu_chinh"
+            android:textSize="18sp" />
 
-    <include
-        android:id="@+id/phoneInput"
-        layout="@layout/view_phone_input"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="8dp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="24dp"
+            android:fontFamily="@font/be_vietnam_pro_bold"
+            android:text="Tạo tài khoản mới"
+            android:textColor="@color/chu_chinh"
+            android:textSize="26sp" />
 
-    <TextView
-        android:id="@+id/tvPhoneError"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="16dp"
-        android:textColor="@color/danger"
-        android:textSize="12sp"
-        android:visibility="gone" />
+        <EditText
+            android:id="@+id/etName"
+            style="@style/Widget.GiaPha.ONhapLieu"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:hint="Tên của bạn"
+            android:importantForAutofill="no"
+            android:inputType="textPersonName|textCapWords"
+            android:maxLength="50" />
 
-    <include
-        android:id="@+id/otpBlock"
-        layout="@layout/view_otp_block"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp" />
+        <TextView
+            android:id="@+id/tvNameError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:text="Vui lòng nhập tên hiển thị"
+            android:textColor="@color/do_nguy_hiem"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSend"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:text="Gửi mã xác nhận" />
+        <include
+            android:id="@+id/phoneInput"
+            layout="@layout/view_phone_input"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnConfirm"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:text="Xác nhận đăng ký"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/tvPhoneError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/be_vietnam_pro"
+            android:textColor="@color/do_nguy_hiem"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/tvGoLogin"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="24dp"
-        android:text="Đã có tài khoản? Đăng nhập"
-        android:textColor="@color/brown_primary"
-        android:textSize="14sp" />
+        <include
+            android:id="@+id/otpBlock"
+            layout="@layout/view_otp_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" />
 
-</LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSend"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="20dp"
+            android:enabled="false"
+            android:text="Gửi mã xác thực" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:enabled="false"
+            android:text="Xác nhận"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="32dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro"
+                android:text="Đã có tài khoản?"
+                android:textColor="@color/chu_phu"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvGoLogin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:fontFamily="@font/be_vietnam_pro_bold"
+                android:padding="8dp"
+                android:text="Đăng nhập"
+                android:textColor="@color/nau_chinh"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

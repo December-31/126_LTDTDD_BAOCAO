@@ -3,26 +3,27 @@ package com.example.giapha.ui.space
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.KetQuaTim
 import com.example.giapha.data.Kq
 import com.example.giapha.data.LoiApp
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityGanOBinding
 import com.example.giapha.databinding.ItemSearchResultBinding
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
+import com.example.giapha.ui.common.lotLeDay
 import com.example.giapha.ui.common.hienCuaO
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.datTieuDe
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * GD-17 — Gán Ô cho Thành viên hờ. Chỉ Admin, Quản lý. Vào từ nút "Gán Ô" ở GD-14.
@@ -36,17 +37,17 @@ class GanOActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ID_KHONG_GIAN = "idKhongGian"
         const val EXTRA_ID_TAI_KHOAN = "idTaiKhoan"
-        private const val TRE_GIA_LAP_MS = 600L   // giả lập thời gian gọi mạng để thấy trạng thái "Đang gán..."
     }
 
     private lateinit var b: ActivityGanOBinding
-    private val repo get() = Services.repository
-    private val handler = Handler(Looper.getMainLooper())
+    private val kho get() = DichVu.kho
     private val d get() = resources.displayMetrics.density
 
     private var idKhongGian = 0
     private var idTaiKhoan = 0
     private var tenHo = ""
+    private var daDuyet = false
+    private var jobTim: Job? = null
 
     private var daChonNhanh = false          // đã bấm "Chọn Ô có sẵn"
     private var dangGan = false
@@ -65,35 +66,47 @@ class GanOActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idTaiKhoan = intent.getIntExtra(EXTRA_ID_TAI_KHOAN, 0)
-        if (repo.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) { finish(); return }
-
-        // Tên hiển thị của Thành viên hờ, và chắc chắn họ vẫn là hờ chưa có Ô
-        val ds = repo.danhSachThanhVien(idKhongGian)
-        val dong = (ds as? Kq.Ok)?.giaTri?.thanhVien?.firstOrNull { it.idTaiKhoan == idTaiKhoan }
-        if (dong == null || dong.vaiTro != VaiTro.THANH_VIEN_HO || dong.idO != null) {
-            Toast.makeText(this, "Tài khoản này không còn là Thành viên hờ chưa có Ô", Toast.LENGTH_LONG).show()
-            finish(); return
-        }
-        tenHo = dong.tenHienThi
 
         b = ActivityGanOBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Gán Ô — $tenHo")
-        b.bottomBar.applyBottomInsetPadding()
-        b.tvIntro.text = "Chọn Ô đại diện cho $tenHo trên cây gia phả, hoặc tạo Ô mới nếu chưa có."
+        b.appBar.datTieuDe(this, "Gán Ô")
+        b.bottomBar.lotLeDay()
 
-        b.cardChon.setOnClickListener { if (!dangGan) chonNhanhCoSan() }
+        b.cardChon.setOnClickListener { if (daDuyet && !dangGan) chonNhanhCoSan() }
         b.cardTao.setOnClickListener {
-            if (!dangGan) moForm.launch(Routes.intentThemOVaGan(this, idKhongGian, idTaiKhoan))
+            if (daDuyet && !dangGan) moForm.launch(Routes.intentThemOVaGan(this, idKhongGian, idTaiKhoan))
         }
         b.etSearch.doAfterTextChanged { tim(it?.toString().orEmpty()) }
         b.btnConfirm.setOnClickListener { xacNhanGan() }
         veTheLuaChon()
+        nap()
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
+    private fun nap() {
+        lifecycleScope.launch {
+            if (kho.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) {
+                finish()
+                return@launch
+            }
+            when (val ds = kho.danhSachThanhVien(idKhongGian)) {
+                is Kq.Loi -> {
+                    Toast.makeText(this@GanOActivity, ds.thongBao, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                is Kq.Ok -> {
+                    val dong = ds.giaTri.thanhVien.firstOrNull { it.idTaiKhoan == idTaiKhoan }
+                    if (dong == null || dong.vaiTro != VaiTro.THANH_VIEN_HO || dong.idO != null) {
+                        Toast.makeText(this@GanOActivity, "Tài khoản này không còn là Thành viên hờ chưa có Ô", Toast.LENGTH_LONG).show()
+                        finish()
+                        return@launch
+                    }
+                    tenHo = dong.tenHienThi
+                    b.appBar.tvTitle.text = "Gán Ô — $tenHo"
+                    b.tvIntro.text = "Chọn Ô đại diện cho $tenHo trên cây gia phả, hoặc tạo Ô mới nếu chưa có."
+                    daDuyet = true
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ nhánh "Chọn Ô có sẵn"
@@ -118,16 +131,21 @@ class GanOActivity : AppCompatActivity() {
 
     /** Tìm theo từ khóa trong ô tìm; từ khóa trống thì không hiện gì. */
     private fun timVaVe(q: String) {
+        jobTim?.cancel()
         ketQua = emptyList()
-        var khongThay = false
-        if (q.isNotBlank()) {
-            when (val r = repo.timOChuaGan(idKhongGian, q.trim())) {
-                is Kq.Loi -> { hienLoi(r.thongBao) }
-                is Kq.Ok -> { ketQua = r.giaTri; khongThay = r.giaTri.isEmpty() }
+        b.emptyBox.visibility = View.GONE
+        veKetQua()
+        if (q.isBlank()) return
+        jobTim = lifecycleScope.launch {
+            when (val r = kho.timOChuaGan(idKhongGian, q.trim())) {
+                is Kq.Loi -> hienLoi(r.thongBao)
+                is Kq.Ok -> {
+                    ketQua = r.giaTri
+                    b.emptyBox.visibility = if (r.giaTri.isEmpty()) View.VISIBLE else View.GONE
+                    veKetQua()
+                }
             }
         }
-        b.emptyBox.visibility = if (khongThay) View.VISIBLE else View.GONE
-        veKetQua()
     }
 
     private fun veKetQua() {
@@ -142,8 +160,8 @@ class GanOActivity : AppCompatActivity() {
             r.ivCheck.visibility = if (bat) View.VISIBLE else View.GONE
             r.root.background = GradientDrawable().apply {
                 cornerRadius = 12 * d
-                setColor(getColor(if (bat) R.color.green_light else R.color.surface))
-                setStroke(d.toInt(), getColor(if (bat) R.color.green_mid else R.color.border_default))
+                setColor(getColor(if (bat) R.color.xanh_nhat else R.color.be_mat))
+                setStroke(d.toInt(), getColor(if (bat) R.color.xanh_vua else R.color.vien_mac_dinh))
             }
             r.root.alpha = if (dangGan) 0.6f else 1f
             r.root.setOnClickListener {
@@ -164,10 +182,10 @@ class GanOActivity : AppCompatActivity() {
         if (dangGan) return
         anLoi()
         datDangGan(true)
-        handler.postDelayed({
-            when (val r = repo.ganO(idKhongGian, idTaiKhoan, o.idO)) {
+        lifecycleScope.launch {
+            when (val r = kho.ganO(idKhongGian, idTaiKhoan, o.idO)) {
                 is Kq.Ok -> {
-                    Toast.makeText(this, "Đã gán Ô ${o.hoTen} cho $tenHo", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@GanOActivity, "Đã gán Ô ${o.hoTen} cho $tenHo", Toast.LENGTH_SHORT).show()
                     setResult(Activity.RESULT_OK)
                     finish()
                 }
@@ -182,7 +200,7 @@ class GanOActivity : AppCompatActivity() {
                     capNhatNut()
                 }
             }
-        }, TRE_GIA_LAP_MS)
+        }
     }
 
     /** Trạng thái "Đang gán...": khóa mọi thao tác, nút hiện vòng xoay. */
@@ -226,10 +244,10 @@ class GanOActivity : AppCompatActivity() {
 
     private fun nenThe(chonRoi: Boolean) = GradientDrawable().apply {
         cornerRadius = 16 * d
-        setColor(getColor(if (chonRoi) R.color.green_light else R.color.surface))
+        setColor(getColor(if (chonRoi) R.color.xanh_nhat else R.color.be_mat))
         setStroke(
             ((if (chonRoi) 1.5f else 1f) * d).toInt(),
-            getColor(if (chonRoi) R.color.brown_primary else R.color.border_default)
+            getColor(if (chonRoi) R.color.nau_chinh else R.color.vien_mac_dinh)
         )
     }
 }

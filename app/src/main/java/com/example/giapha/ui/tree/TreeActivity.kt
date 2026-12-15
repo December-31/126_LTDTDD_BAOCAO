@@ -11,24 +11,25 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.DuLieuCay
 import com.example.giapha.data.DuongAn
 import com.example.giapha.data.danhSachDuongAn
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
 import com.example.giapha.databinding.ActivityTreeBinding
 import com.example.giapha.databinding.ItemQuanHeAnBinding
 import com.example.giapha.databinding.SheetQuanHeAnBinding
 import com.example.giapha.model.VaiTro
-import com.example.giapha.tree.LayoutEngine
+import com.example.giapha.tree.BoCucCay
 import com.example.giapha.tree.NutQuanHe
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomMarginInset
-import com.example.giapha.ui.common.setAction
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.canLeDay
+import com.example.giapha.ui.common.datNutHanhDong
+import com.example.giapha.ui.common.datTieuDe
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.LayoutInflater
@@ -36,9 +37,11 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import com.example.giapha.databinding.DialogLocDoiBinding
 import com.example.giapha.tree.BoLocDoi
-import com.example.giapha.tree.KetQuaBoCuc
 import com.example.giapha.tree.DuLieuGoi
 import com.example.giapha.tree.QuanHeGoi
+import com.example.giapha.ui.common.baoLoi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * GD-06 — Cây gia phả của một Không gian.
@@ -53,13 +56,15 @@ class TreeActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityTreeBinding
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
     private var idKhongGian = 0
     private var chiXem = false
     private var vaiTro: VaiTro? = null
     private var daCoCay = false
     private var duHienTai: DuLieuCay? = null
-    private lateinit var kho: LocDoiStore
+    private lateinit var khoLoc: LocDoiStore     // bộ lọc số đời lưu trên máy (tên cũ: kho, nhường tên kho cho KhoDuLieu)
+    private var jobTai: Job? = null
+    private var dangGhiAn = false               // đang chờ ghi ẩn/hiện quan hệ: chặn bấm đúp
     private var locDangBat: LocDoi? = null      // bộ lọc đang áp dụng (null = không lọc)
     private var idDangChon: Int? = null         // thẻ đang chọn trên cây
     private var idNguoiThu1: Int? = null        // khác null: đang tra cứu cách gọi, đây là người thứ nhất; chờ chọn người thứ hai
@@ -72,9 +77,9 @@ class TreeActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         chiXem = intent.getBooleanExtra(EXTRA_CHI_XEM, false)
 
-        b.appBar.setup(this, "")
-        b.fab.applyBottomMarginInset()
-        b.btnFilter.applyBottomMarginInset()
+        b.appBar.datTieuDe(this, "")
+        b.fab.canLeDay()
+        b.btnFilter.canLeDay()
         b.fab.setOnClickListener { Routes.moThemO(this, idKhongGian) }
         b.bandReadOnly.visibility = if (chiXem) View.VISIBLE else View.GONE
         if (!chiXem) {
@@ -86,7 +91,7 @@ class TreeActivity : AppCompatActivity() {
             b.btnFilter.visibility = View.VISIBLE
             b.btnFilter.setOnClickListener { khiBamNutLoc() }
         }
-        kho = LocDoiStore(this)
+        khoLoc = LocDoiStore(this)
         b.tvFilterClear.setOnClickListener { datLoc(null) }
 
         // Tra cứu cách gọi: nút Hủy trên dải xanh hoặc nút Back đều thoát chế độ chọn người thứ hai
@@ -104,14 +109,20 @@ class TreeActivity : AppCompatActivity() {
 
     private fun tai() {
         if (!daCoCay) b.stateView.showLoading()
-        val kq = if (chiXem) repo.duLieuCayChoAdminApp(idKhongGian) else repo.duLieuCay(idKhongGian)
-        when (val r = kq) {
+        jobTai?.cancel()                                  // tải chồng nhau (onResume + sau khi ẩn): chỉ giữ lần mới nhất
+        jobTai = lifecycleScope.launch { taiVaHien() }
+    }
+
+    /** Tải dữ liệu cây rồi vẽ. Tách riêng (suspend) để chỗ khác chờ được tới khi duHienTai đã cập nhật. */
+    private suspend fun taiVaHien() {
+        val kq = if (chiXem) kho.duLieuCayChoAdminApp(idKhongGian) else kho.duLieuCay(idKhongGian)
+        when (kq) {
             is Kq.Loi -> {
                 daCoCay = false
                 b.fab.visibility = View.GONE
-                b.stateView.showError(r.thongBao) { tai() }
+                b.stateView.showError(kq.thongBao) { tai() }
             }
-            is Kq.Ok -> hienCay(r.giaTri)
+            is Kq.Ok -> hienCay(kq.giaTri)
         }
     }
 
@@ -139,8 +150,9 @@ class TreeActivity : AppCompatActivity() {
         }
 
         // Lọc số đời quanh Ô mốc đã lưu. Mốc không còn trên cây chính (bị xóa, bị ẩn quan hệ) thì không lọc.
-        val kqDay = LayoutEngine.tinh(du)
-        val luu = if (chiXem) null else kho.doc(du.toi.idTaiKhoan, idKhongGian)
+        val kqDay = BoCucCay.tinh(du)
+        val khachTam = du.toi.vaiTro == VaiTro.KHACH_TAM
+        val luu = if (chiXem || khachTam) null else khoLoc.doc(du.toi.idTaiKhoan, idKhongGian)
         val hopLe = luu != null && kqDay.the.firstOrNull { it.id == luu.idMoc }?.doi != null
         locDangBat = if (hopLe) luu else null
         val loc = locDangBat
@@ -149,7 +161,7 @@ class TreeActivity : AppCompatActivity() {
             val ten = du.oThanhVien.firstOrNull { it.idOThanhVien == loc.idMoc }?.hoTen.orEmpty()
             b.tvFilterInfo.text = "Đang lọc ${loc.n} đời quanh $ten"
         }
-        val kq = if (loc != null) LayoutEngine.tinh(du, loc = BoLocDoi(loc.idMoc, loc.n)) else kqDay
+        val kq = if (loc != null) BoCucCay.tinh(du, loc = BoLocDoi(loc.idMoc, loc.n)) else kqDay
 
         b.viewport.datDuLieu(kq, du.oThanhVien, anh = du.anhDangDung)
         idDangChon = b.viewport.cay.idTheChon      // thẻ đang chọn có thể đã bị lọc mất
@@ -208,7 +220,8 @@ class TreeActivity : AppCompatActivity() {
      * Ở cây gốc, nút chỉ sáng khi đã chọn một thẻ.
      */
     private fun capNhatNutLoc() {
-        b.btnFilter.visibility = if (chiXem || locDangBat != null) View.GONE else View.VISIBLE
+        b.btnFilter.visibility =
+            if (chiXem || locDangBat != null || vaiTro == VaiTro.KHACH_TAM) View.GONE else View.VISIBLE
         b.btnFilter.alpha = if (idDangChon != null) 1f else 0.4f
     }
 
@@ -225,7 +238,7 @@ class TreeActivity : AppCompatActivity() {
     /** loc = null: bỏ lọc. Lưu trên máy rồi vẽ lại từ dữ liệu đang có. */
     private fun datLoc(loc: LocDoi?) {
         val du = duHienTai ?: return
-        kho.luu(du.toi.idTaiKhoan, idKhongGian, loc)
+        khoLoc.luu(du.toi.idTaiKhoan, idKhongGian, loc)
         hienCay(du)
         b.viewport.post { b.viewport.scrollTo(0, 0) }
     }
@@ -234,7 +247,7 @@ class TreeActivity : AppCompatActivity() {
         val du = duHienTai ?: return
         if (locDangBat != null) return          // cây đang được lọc: không lọc chồng
         val moc = idDangChon ?: return
-        val nMax = LayoutEngine.soDoiToiDa(du, moc)
+        val nMax = BoCucCay.soDoiToiDa(du, moc)
         if (nMax == null) {
             Snackbar.make(b.root, "Ô này chưa nối với ai trên cây nên không lọc được", Snackbar.LENGTH_SHORT).show()
             return
@@ -278,9 +291,9 @@ class TreeActivity : AppCompatActivity() {
 
     // ---- ẩn quan hệ (nhấn giữ đường nối → nhãn "Ẩn" → thanh "Hoàn tác") ----
 
-    private fun datAn(nut: NutQuanHe, an: Boolean): Kq<Unit> = when (nut) {
-        is NutQuanHe.ChaMeCon -> repo.anQuanHeChaMe(nut.idCon, nut.idPhuHuynh, an)
-        is NutQuanHe.HonNhan -> repo.anHonNhan(nut.idHonNhan, an)
+    private suspend fun datAn(nut: NutQuanHe, an: Boolean): Kq<Unit> = when (nut) {
+        is NutQuanHe.ChaMeCon -> kho.anQuanHeChaMe(nut.idCon, nut.idPhuHuynh, an)
+        is NutQuanHe.HonNhan -> kho.anHonNhan(nut.idHonNhan, an)
     }
 
     private fun moTa(nut: NutQuanHe): String {
@@ -292,24 +305,40 @@ class TreeActivity : AppCompatActivity() {
     }
 
     private fun anQuanHe(nut: NutQuanHe) {
+        if (dangGhiAn) return
+        dangGhiAn = true
         val mota = moTa(nut)
-        when (val r = datAn(nut, true)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            is Kq.Ok -> {
-                tai()
-                val bar = Snackbar.make(b.root, "Đã ẩn: $mota", Snackbar.LENGTH_LONG)
-                    .setAction("Hoàn tác") { hoanTacAn(nut) }
-                    .setActionTextColor(getColor(R.color.peach_light))
-                if (b.fab.visibility == View.VISIBLE) bar.anchorView = b.fab
-                bar.show()
+        lifecycleScope.launch {
+            try {
+                when (val r = datAn(nut, true)) {
+                    is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                    is Kq.Ok -> {
+                        tai()
+                        val bar = Snackbar.make(b.root, "Đã ẩn: $mota", Snackbar.LENGTH_LONG)
+                            .setAction("Hoàn tác") { hoanTacAn(nut) }
+                            .setActionTextColor(getColor(R.color.dao_nhat))
+                        if (b.fab.visibility == View.VISIBLE) bar.anchorView = b.fab
+                        bar.show()
+                    }
+                }
+            } finally {
+                dangGhiAn = false
             }
         }
     }
 
     private fun hoanTacAn(nut: NutQuanHe) {
-        val r = datAn(nut, false)
-        if (r is Kq.Loi) Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-        tai()
+        if (dangGhiAn) return
+        dangGhiAn = true
+        lifecycleScope.launch {
+            try {
+                val r = datAn(nut, false)
+                if (r is Kq.Loi) b.root.baoLoi(r.thongBao)
+                tai()
+            } finally {
+                dangGhiAn = false
+            }
+        }
     }
 
     // ---- GD-20: bottom sheet "Quan hệ đã ẩn (n)" ----
@@ -318,7 +347,7 @@ class TreeActivity : AppCompatActivity() {
         val sheet = BottomSheetDialog(this)
         val sb = SheetQuanHeAnBinding.inflate(layoutInflater)
         sheet.setContentView(sb.root)
-        (sb.root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)   // để thấy góc bo của bg_sheet
+        (sb.root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)   // để thấy góc bo của nen_bang_duoi
         veDanhSachAn(sb)
         sheet.show()
     }
@@ -332,23 +361,31 @@ class TreeActivity : AppCompatActivity() {
             val dong = ItemQuanHeAnBinding.inflate(layoutInflater, sb.list, false)
             dong.tvTen.text = d.tenCap
             dong.tvLoai.text = d.loai
-            dong.btnHienLai.setOnClickListener { hienLai(d); veDanhSachAn(sb) }
+            dong.btnHienLai.setOnClickListener { hienLai(d, sb, dong.btnHienLai) }
             sb.list.addView(dong.root)
         }
     }
 
-    private fun hienLai(d: DuongAn) {
-        val r = if (d.idHonNhan != null) repo.anHonNhan(d.idHonNhan, false)
-        else repo.anQuanHeChaMe(d.idCon!!, d.idPhuHuynh, false)
-        if (r is Kq.Loi) android.widget.Toast.makeText(this, r.thongBao, android.widget.Toast.LENGTH_LONG).show()
-        tai()      // cây phía sau vẽ lại; duHienTai được cập nhật trước khi sheet vẽ lại danh sách
+    private fun hienLai(d: DuongAn, sb: SheetQuanHeAnBinding, nut: View) {
+        nut.isEnabled = false                             // chống bấm đúp trong lúc chờ
+        lifecycleScope.launch {
+            val r = if (d.idHonNhan != null) kho.anHonNhan(d.idHonNhan, false)
+            else kho.anQuanHeChaMe(d.idCon!!, d.idPhuHuynh, false)
+            if (r is Kq.Loi) {
+                nut.isEnabled = true
+                android.widget.Toast.makeText(this@TreeActivity, r.thongBao, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            taiVaHien()          // đợi cây tải xong: duHienTai được cập nhật trước khi sheet vẽ lại danh sách
+            veDanhSachAn(sb)
+        }
     }
 
     // ---- thanh tiêu đề: biểu tượng riêng tư (nếu có) + ba chấm ----
 
     private fun datNutBenPhai(riengTu: Boolean) {
         val dp = resources.displayMetrics.density
-        b.appBar.setAction(this, R.drawable.ic_more_vert, "Menu") { }
+        b.appBar.datNutHanhDong(this, R.drawable.bieutuong_ba_cham, "Menu") { }
         val nutBaCham = b.appBar.actionContainer.getChildAt(0)
         nutBaCham.setOnClickListener { moMenu(it) }
 
@@ -359,7 +396,7 @@ class TreeActivity : AppCompatActivity() {
         }
         if (riengTu) {
             val khoa = ImageView(this).apply {
-                setImageResource(R.drawable.ic_lock)
+                setImageResource(R.drawable.bieutuong_khoa)
                 imageTintList = ColorStateList.valueOf(Color.WHITE)
                 contentDescription = "Không gian riêng tư"
             }
@@ -378,7 +415,7 @@ class TreeActivity : AppCompatActivity() {
         val muc = mutableListOf<Pair<String, () -> Unit>>()
 
         muc += "Danh sách thành viên" to { Routes.moDanhSachThanhVien(this, idKhongGian) }
-        muc += "Tra cứu cách gọi" to { batDauCachGoi() }
+        if (vt != VaiTro.KHACH_TAM) muc += "Tra cứu cách gọi" to { batDauCachGoi() }
         if (vt != VaiTro.KHACH_TAM) muc += "Tạo mã lời mời" to { Routes.moMaMoi(this, idKhongGian) }
 
         if (vt.laQuanTri) {

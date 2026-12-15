@@ -12,13 +12,15 @@ import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.example.giapha.R
 import com.example.giapha.data.ChieuQuanHe
 import com.example.giapha.data.DongQuanHeChaMe
 import com.example.giapha.data.Kq
 import com.example.giapha.data.QuanHeChaMeCuaO
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityRelationParentsBinding
 import com.example.giapha.databinding.DialogRelationAddBinding
 import com.example.giapha.databinding.DialogRelationEditBinding
@@ -26,13 +28,15 @@ import com.example.giapha.databinding.ItemRelationRowBinding
 import com.example.giapha.databinding.ViewPersonPickerBinding
 import com.example.giapha.model.LoaiQuanHe
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-12 — Quản lý quan hệ cha/mẹ–con của một Ô (Admin, Quản lý).
@@ -46,8 +50,8 @@ class ParentRelationActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityRelationParentsBinding
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
+    private var jobTai: Job? = null
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -60,8 +64,8 @@ class ParentRelationActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "Quan hệ cha/mẹ")
-        b.scroll.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Quan hệ cha/mẹ")
+        b.scroll.lotLeDay()
         b.btnAddParent.setOnClickListener { hopThem(ChieuQuanHe.LA_CON) }
         b.btnAddChild.setOnClickListener { hopThem(ChieuQuanHe.LA_PHU_HUYNH) }
     }
@@ -73,12 +77,15 @@ class ParentRelationActivity : AppCompatActivity() {
 
     private fun tai() {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.quanHeChaMeCua(idO)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.quanHeChaMeCua(idO)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
     }
 
@@ -107,10 +114,10 @@ class ParentRelationActivity : AppCompatActivity() {
             val row = ItemRelationRowBinding.inflate(layoutInflater, ds, false)
             row.divider.visibility = if (i == 0) View.GONE else View.VISIBLE
             row.tvName.text = r.hoTen
-            row.tvName.setTextColor(getColor(if (r.conSong) R.color.text_primary else R.color.text_hint))
+            row.tvName.setTextColor(getColor(if (r.conSong) R.color.chu_chinh else R.color.chu_goi_y))
             row.avatar.hienCuaO(r.anh, r.hoTen, r.conSong)
             datNhan(row.tvTag, r.loai.nhan)
-            row.tvDate.text = r.ngayXacLap?.let { "Ngày xác lập: ${it.format(fmt)}" } ?: ""
+            row.tvDate.text = r.ngayXacLap?.let { "Ngày xác lập: ${it.dinhDangNgay()}" } ?: ""
             row.tvDate.visibility = if (r.ngayXacLap == null) View.GONE else View.VISIBLE
 
             val idCon = if (chieu == ChieuQuanHe.LA_CON) idO else r.idNguoi
@@ -124,10 +131,10 @@ class ParentRelationActivity : AppCompatActivity() {
 
     private fun datNhan(tv: TextView, nhan: String) {
         tv.text = nhan
-        tv.setTextColor(getColor(R.color.brown_pressed))
+        tv.setTextColor(getColor(R.color.nau_khi_nhan))
         tv.background = GradientDrawable().apply {
             cornerRadius = 100 * resources.displayMetrics.density
-            setColor(getColor(R.color.peach))
+            setColor(getColor(R.color.dao_nhat))
         }
     }
 
@@ -142,12 +149,8 @@ class ParentRelationActivity : AppCompatActivity() {
             b = ViewPersonPickerBinding.inflate(layoutInflater, d.pickerHost, false),
             cheDoCon = true,
             goiY = "Tìm kiếm theo tên...",
-            timKiem = { q ->
-                when (val r = repo.timUngVienChaMe(idO, chieu, q)) {
-                    is Kq.Ok -> r.giaTri
-                    is Kq.Loi -> emptyList()
-                }
-            },
+            scope = lifecycleScope,
+            timKiem = { q -> kho.timUngVienChaMe(idO, chieu, q) },
             loaiTru = { null },
             chonNgay = { hienTai, khiChon -> chonNgay(hienTai, khiChon) },
             khiDoi = { d.tvError.visibility = View.GONE }
@@ -159,12 +162,18 @@ class ParentRelationActivity : AppCompatActivity() {
         d.btnConfirm.setOnClickListener {
             val chon = picker.chaMe()
             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
-            when (val r = repo.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    tai()
-                    Snackbar.make(b.root, "Đã thêm quan hệ", Snackbar.LENGTH_SHORT).show()
+            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val r = kho.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
+                    is Kq.Loi -> {
+                        d.btnConfirm.isEnabled = true
+                        d.tvError.hienChuLoi(r.thongBao)
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        tai()
+                        Snackbar.make(b.root, "Đã thêm quan hệ", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -179,8 +188,8 @@ class ParentRelationActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density
         d.rowPerson.background = GradientDrawable().apply {
             cornerRadius = 12 * dp
-            setColor(getColor(R.color.bg_screen))
-            setStroke(dp.toInt(), getColor(R.color.border_default))
+            setColor(getColor(R.color.nen_man_hinh))
+            setStroke(dp.toInt(), getColor(R.color.vien_mac_dinh))
         }
         d.tvPersonName.text = r.hoTen
         d.tvPersonContext.text =
@@ -193,8 +202,8 @@ class ParentRelationActivity : AppCompatActivity() {
 
         fun hienNgay() {
             val co = ngay != null
-            d.tvDate.text = ngay?.format(fmt) ?: "Chọn ngày (tùy chọn)"
-            d.tvDate.setTextColor(getColor(if (co) R.color.text_primary else R.color.text_hint))
+            d.tvDate.text = ngay?.dinhDangNgay() ?: "Chọn ngày (tùy chọn)"
+            d.tvDate.setTextColor(getColor(if (co) R.color.chu_chinh else R.color.chu_goi_y))
             d.tvClearDate.visibility = if (co) View.VISIBLE else View.GONE
         }
         hienNgay()
@@ -204,12 +213,18 @@ class ParentRelationActivity : AppCompatActivity() {
         val dialog = AlertDialog.Builder(this).setView(d.root).create()
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnConfirm.setOnClickListener {
-            when (val kq = repo.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
-                is Kq.Loi -> { d.tvError.text = kq.thongBao; d.tvError.visibility = View.VISIBLE }
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    tai()
-                    Snackbar.make(b.root, "Đã cập nhật quan hệ", Snackbar.LENGTH_SHORT).show()
+            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val kq = kho.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
+                    is Kq.Loi -> {
+                        d.btnConfirm.isEnabled = true
+                        d.tvError.hienChuLoi(kq.thongBao)
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        tai()
+                        Snackbar.make(b.root, "Đã cập nhật quan hệ", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -219,17 +234,19 @@ class ParentRelationActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ hộp gỡ
 
     private fun hopGo(r: DongQuanHeChaMe, idCon: Int, idPhuHuynh: Int) {
-        showConfirmDialog(
+        hienHopXacNhan(
             title = "Gỡ quan hệ với ${r.hoTen}?",
             message = "Thao tác này không xóa Ô ${r.hoTen} khỏi cây, chỉ gỡ liên kết quan hệ.",
             confirmText = "Gỡ",
             showIcon = false
         ) {
-            when (val kq = repo.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
-                is Kq.Loi -> Snackbar.make(b.root, kq.thongBao, Snackbar.LENGTH_LONG).show()
-                is Kq.Ok -> {
-                    tai()
-                    Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                when (val kq = kho.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
+                    is Kq.Loi -> b.root.baoLoi(kq.thongBao)
+                    is Kq.Ok -> {
+                        tai()
+                        Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

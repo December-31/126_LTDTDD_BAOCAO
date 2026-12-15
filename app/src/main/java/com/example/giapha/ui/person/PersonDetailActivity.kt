@@ -13,12 +13,15 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import com.example.giapha.R
 import com.example.giapha.data.ChiTietO
 import com.example.giapha.data.Kq
 import com.example.giapha.data.NguoiLienQuan
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.data.TacDongXoa
 import com.example.giapha.databinding.ActivityPersonDetailBinding
 import com.example.giapha.databinding.DialogDeathBinding
@@ -28,23 +31,24 @@ import com.example.giapha.databinding.ItemRelationGroupBinding
 import com.example.giapha.model.OThanhVien
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setAction
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datNutHanhDong
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import com.example.giapha.ui.common.AnhLoader
+import com.example.giapha.ui.common.BoNapAnh
 import com.example.giapha.model.KhungAvatar
 import com.example.giapha.model.HieuUngAvatar
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-08 — Chi tiết Ô thành viên.
- * Mọi vai trò xem được; nút hành động và dòng CCCD hiện theo quyền.
+ * Mọi vai trò xem được; nút hành động và dòng CCCD/CMND hiện theo quyền.
  * Tải lại mỗi lần hiện lại để thấy thay đổi từ màn con.
  */
 class PersonDetailActivity : AppCompatActivity() {
@@ -55,11 +59,12 @@ class PersonDetailActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityPersonDetailBinding
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
+    private var jobTai: Job? = null
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
+    private var dangXoa = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,13 +73,13 @@ class PersonDetailActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "")
-        b.scroll.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "")
+        b.scroll.lotLeDay()
 
-        b.rowBio.ivNavIcon.setImageResource(R.drawable.ic_book)
+        b.rowBio.ivNavIcon.setImageResource(R.drawable.bieutuong_tieu_su)
         b.rowBio.tvNavTitle.text = "Tiểu sử & bình luận"
         b.rowBio.root.setOnClickListener { Routes.moTieuSu(this, idKhongGian, idO) }
-        b.rowAchievements.ivNavIcon.setImageResource(R.drawable.ic_trophy)
+        b.rowAchievements.ivNavIcon.setImageResource(R.drawable.bieutuong_cup)
         b.rowAchievements.tvNavTitle.text = "Thành tựu"
         b.rowAchievements.root.setOnClickListener { Routes.moThanhTuu(this, idKhongGian, idO) }
 
@@ -90,12 +95,15 @@ class PersonDetailActivity : AppCompatActivity() {
 
     private fun tai() {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.chiTietO(idO)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.chiTietO(idO)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
     }
 
@@ -110,7 +118,7 @@ class PersonDetailActivity : AppCompatActivity() {
 
         b.appBar.tvTitle.text = o.hoTen
         if (quanTri) {
-            b.appBar.setAction(this, R.drawable.ic_more_vert, "Menu") { moMenu(b.appBar.actionContainer, o) }
+            b.appBar.datNutHanhDong(this, R.drawable.bieutuong_ba_cham, "Menu") { moMenu(b.appBar.actionContainer, o) }
         } else {
             b.appBar.actionContainer.removeAllViews()
         }
@@ -118,7 +126,7 @@ class PersonDetailActivity : AppCompatActivity() {
         // ảnh đại diện: ảnh thật nếu có, không thì chữ cái đầu
         val g = ct.anhDangDung
         b.avatarView.hien(
-            AnhLoader.tai(this, g?.duongDanAnh), initialOf(o.hoTen),
+            BoNapAnh.tai(this, g?.duongDanAnh), chuCaiDau(o.hoTen),
             KhungAvatar.fromDb(g?.loaiKhung), HieuUngAvatar.fromDb(g?.hieuUng)
         )
         b.ivCrown.visibility = if (o.laTruongToc) View.VISIBLE else View.GONE
@@ -129,10 +137,10 @@ class PersonDetailActivity : AppCompatActivity() {
         themDong("Họ tên", o.hoTen)
         themDong("Biệt danh", o.bietDanh ?: "—")
         themDong("Giới tính", o.gioiTinh?.nhan ?: "Không rõ")
-        themDong("Ngày sinh", o.ngaySinh?.format(fmt) ?: "Không rõ")
+        themDong("Ngày sinh", o.ngaySinh?.dinhDangNgay() ?: "Không rõ")
         themDong("Quê quán", o.queQuan ?: "Không rõ")
-        if (o.conSong) themDong("Trạng thái", "● Còn sống", R.color.green_dark)
-        else themDong("Trạng thái", "Đã mất — " + (o.ngayMat?.format(fmt) ?: "không rõ ngày"))
+        if (o.conSong) themDong("Trạng thái", "● Còn sống", R.color.xanh_dam)
+        else themDong("Trạng thái", "Đã mất — " + (o.ngayMat?.dinhDangNgay() ?: "không rõ ngày"))
         // CCCD/CMND: chỉ Admin/Quản lý; vai trò khác bỏ hẳn dòng này khỏi layout
         if (quanTri) themDong("CCCD/CMND", o.cccd?.chunked(3)?.joinToString(" ") ?: "Chưa có")
 
@@ -170,7 +178,7 @@ class PersonDetailActivity : AppCompatActivity() {
             // Cao 44dp và cách đáy 8dp như một thẻ người, để chữ thẳng hàng với nhãn bên trái
             g.listPeople.addView(TextView(this).apply {
                 text = "Chưa có thông tin"
-                setTextColor(ContextCompat.getColor(context, R.color.text_hint))
+                setTextColor(ContextCompat.getColor(context, R.color.chu_goi_y))
                 textSize = 14f
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.be_vietnam_pro)
@@ -196,11 +204,11 @@ class PersonDetailActivity : AppCompatActivity() {
     private fun datNhan(tv: TextView, nhan: String?, honNhan: Boolean) {
         if (nhan == null) { tv.visibility = View.GONE; return }
         val xanh = honNhan && nhan == "Đang kết hôn"
-        val nen = if (xanh) R.color.green_light else R.color.peach
+        val nen = if (xanh) R.color.xanh_nhat else R.color.dao_nhat
         val chu = when {
-            xanh -> R.color.green_dark
-            honNhan -> R.color.text_secondary
-            else -> R.color.brown_pressed
+            xanh -> R.color.xanh_dam
+            honNhan -> R.color.chu_phu
+            else -> R.color.nau_khi_nhan
         }
         tv.text = nhan
         tv.visibility = View.VISIBLE
@@ -227,26 +235,34 @@ class PersonDetailActivity : AppCompatActivity() {
     }
 
     private fun hoiHuyTuVong(o: OThanhVien) {
-        showConfirmDialog(
+        hienHopXacNhan(
             "Hủy xác nhận tử vong?",
             "${o.hoTen} sẽ được đánh dấu là còn sống và ngày mất sẽ bị xóa.",
             "Đồng ý", destructive = false
-        ) { thucHien(repo.datTuVong(o.idOThanhVien, conSong = true, ngayMat = null), "Đã hủy xác nhận tử vong") }
+        ) {
+            lifecycleScope.launch {
+                thucHien(kho.datTuVong(o.idOThanhVien, conSong = true, ngayMat = null), "Đã hủy xác nhận tử vong")
+            }
+        }
     }
 
     private fun hoiTruongToc(o: OThanhVien) {
         val gan = !o.laTruongToc
-        showConfirmDialog(
+        hienHopXacNhan(
             if (gan) "Gán danh hiệu Trưởng tộc?" else "Thu hồi danh hiệu Trưởng tộc?",
             if (gan) "${o.hoTen} sẽ được đánh dấu Trưởng tộc trên cây."
             else "${o.hoTen} sẽ không còn là Trưởng tộc.",
             if (gan) "Gán" else "Thu hồi", destructive = false
-        ) { thucHien(repo.datTruongToc(o.idOThanhVien, gan), if (gan) "Đã gán danh hiệu" else "Đã thu hồi danh hiệu") }
+        ) {
+            lifecycleScope.launch {
+                thucHien(kho.datTruongToc(o.idOThanhVien, gan), if (gan) "Đã gán danh hiệu" else "Đã thu hồi danh hiệu")
+            }
+        }
     }
 
     private fun thucHien(r: Kq<OThanhVien>, thanhCong: String) {
         when (r) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> { tai(); Snackbar.make(b.root, thanhCong, Snackbar.LENGTH_SHORT).show() }
         }
     }
@@ -255,16 +271,33 @@ class PersonDetailActivity : AppCompatActivity() {
 
     /** Tính tác động trước, rồi hỏi xác nhận bằng hộp cảnh báo đỏ. */
     private fun hoiXoa(o: OThanhVien) {
-        when (val r = repo.xemTruocXoaO(o.idOThanhVien)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            is Kq.Ok -> showConfirmDialog("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
+        if (dangXoa) return
+        dangXoa = true
+        b.btnDelete.isEnabled = false
+        lifecycleScope.launch {
+            val r = kho.xemTruocXoaO(o.idOThanhVien)
+            dangXoa = false
+            b.btnDelete.isEnabled = true
+            when (r) {
+                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                is Kq.Ok -> hienHopXacNhan("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
+            }
         }
     }
 
     private fun xoa(o: OThanhVien) {
-        when (val r = repo.xoaO(o.idOThanhVien)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            is Kq.Ok -> Routes.veCay(this, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
+        if (dangXoa) return
+        dangXoa = true
+        b.btnDelete.isEnabled = false
+        lifecycleScope.launch {
+            when (val r = kho.xoaO(o.idOThanhVien)) {
+                is Kq.Loi -> {
+                    dangXoa = false
+                    b.btnDelete.isEnabled = true
+                    b.root.baoLoi(r.thongBao)
+                }
+                is Kq.Ok -> Routes.veCay(this@PersonDetailActivity, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
+            }
         }
     }
 
@@ -300,17 +333,23 @@ class PersonDetailActivity : AppCompatActivity() {
         d.fieldDate.setOnClickListener {
             hienHopChonNgay(supportFragmentManager, chon, o.ngaySinh) { n ->
                 chon = n
-                d.tvDate.text = n.format(fmt)
-                d.tvDate.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                d.tvDate.text = n.dinhDangNgay()
+                d.tvDate.setTextColor(ContextCompat.getColor(this, R.color.chu_chinh))
                 d.tvError.visibility = View.GONE
                 d.btnConfirm.isEnabled = true
             }
         }
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnConfirm.setOnClickListener {
-            when (val r = repo.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
-                is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
+            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val r = kho.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
+                    is Kq.Loi -> {
+                        d.btnConfirm.isEnabled = true
+                        d.tvError.hienChuLoi(r.thongBao)
+                    }
+                    is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
+                }
             }
         }
         dialog.show()

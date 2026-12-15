@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -10,7 +11,7 @@
         android:layout_height="1dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:background="@color/peach_light" />
+        android:background="@color/dao_nhat" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -44,7 +45,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/be_vietnam_pro_bold"
                 android:maxLines="2"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/chu_chinh"
                 android:textSize="15sp" />
 
             <LinearLayout
@@ -72,7 +73,7 @@
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:fontFamily="@font/be_vietnam_pro"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/chu_phu"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -83,7 +84,8 @@
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Sửa quan hệ"
-            android:src="@drawable/ic_edit_brown" />
+            android:src="@drawable/bieutuong_sua"
+            app:tint="@color/chu_chinh" />
 
         <ImageButton
             android:id="@+id/btnDelete"
@@ -91,6 +93,7 @@
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Gỡ quan hệ"
-            android:src="@drawable/ic_trash" />
+            android:src="@drawable/bieutuong_xoa"
+            app:tint="@color/do_nguy_hiem" />
     </LinearLayout>
 </LinearLayout>

@@ -10,24 +10,27 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.DanhSachThanhVien
 import com.example.giapha.data.DongThanhVien
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityMemberListBinding
 import com.example.giapha.databinding.ItemMemberBinding
 import com.example.giapha.model.ThanVienTrongKGian
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.applyBottomMarginInset
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.canLeDay
 import com.example.giapha.ui.common.hienCuaO
 import com.example.giapha.ui.common.khongDau
-import com.example.giapha.ui.common.setAction
-import com.example.giapha.ui.common.setBlockedBadge
-import com.example.giapha.ui.common.setRoleBadge
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.datNutHanhDong
+import com.example.giapha.ui.common.datNhanBiChan
+import com.example.giapha.ui.common.datNhanVaiTro
+import com.example.giapha.ui.common.datTieuDe
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * GD-14 — Danh sách thành viên của không gian. Mọi vai trò xem được, nội dung giống nhau.
@@ -41,9 +44,10 @@ class MemberListActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityMemberListBinding
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
     private var idKhongGian = 0
     private var daCoDuLieu = false
+    private var jobTai: Job? = null
 
     private var tatCa: List<DongThanhVien> = emptyList()
     private var toi: ThanVienTrongKGian? = null
@@ -56,9 +60,9 @@ class MemberListActivity : AppCompatActivity() {
         setContentView(b.root)
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
 
-        b.appBar.setup(this, "Thành viên")
-        b.scroll.applyBottomInsetPadding()
-        b.fab.applyBottomMarginInset()
+        b.appBar.datTieuDe(this, "Thành viên")
+        b.scroll.lotLeDay()
+        b.fab.canLeDay()
         b.fab.setOnClickListener { Routes.moMoiThanhVien(this, idKhongGian) }
 
         taoChip()
@@ -76,13 +80,16 @@ class MemberListActivity : AppCompatActivity() {
 
     private fun tai() {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.danhSachThanhVien(idKhongGian)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.fab.visibility = View.GONE
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.danhSachThanhVien(idKhongGian)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.fab.visibility = View.GONE
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
     }
 
@@ -94,7 +101,7 @@ class MemberListActivity : AppCompatActivity() {
         b.appBar.tvSubtitle.text = d.khongGian.tenKhongGian
         b.appBar.tvSubtitle.visibility = View.VISIBLE
         if (d.toi.vaiTro == VaiTro.ADMIN) {
-            b.appBar.setAction(this, R.drawable.ic_manage_accounts, "Quản lý vai trò và chặn thành viên") {
+            b.appBar.datNutHanhDong(this, R.drawable.bieutuong_quan_ly_tai_khoan, "Quản lý vai trò và chặn thành viên") {
                 Routes.moQuanLyVaiTro(this, idKhongGian)
             }
         } else {
@@ -133,10 +140,10 @@ class MemberListActivity : AppCompatActivity() {
             val chon = vt == vaiTroLoc
             tv.background = GradientDrawable().apply {
                 cornerRadius = 100 * d
-                setColor(getColor(if (chon) R.color.brown_primary else R.color.surface))
-                setStroke((1 * d).toInt(), getColor(R.color.brown_primary))
+                setColor(getColor(if (chon) R.color.nau_chinh else R.color.be_mat))
+                setStroke((1 * d).toInt(), getColor(R.color.nau_chinh))
             }
-            tv.setTextColor(getColor(if (chon) R.color.white else R.color.brown_primary))
+            tv.setTextColor(getColor(if (chon) R.color.trang else R.color.nau_chinh))
         }
     }
 
@@ -160,7 +167,7 @@ class MemberListActivity : AppCompatActivity() {
 
         r.avatar.hienCuaO(m.anhO, m.tenHienThi)
         r.tvName.text = m.tenHienThi
-        r.tvRole.setRoleBadge(m.vaiTro.db)
+        r.tvRole.datNhanVaiTro(m.vaiTro.db)
         if (m.hoTenO != null) {
             r.tvSub.text = "Ứng với: ${m.hoTenO}"
             r.tvSub.visibility = View.VISIBLE
@@ -170,7 +177,7 @@ class MemberListActivity : AppCompatActivity() {
             // Bị chặn: dòng mờ, chỉ có nhãn đỏ, không có thao tác nào
             m.biChan -> {
                 r.root.alpha = 0.5f
-                r.tvBlocked.setBlockedBadge()
+                r.tvBlocked.datNhanBiChan()
                 r.tvBlocked.visibility = View.VISIBLE
             }
             // Thành viên hờ chưa có Ô: Admin, Quản lý thấy nút Gán Ô

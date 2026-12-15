@@ -1,5 +1,6 @@
 package com.example.giapha.ui.admin
 
+import android.content.res.ColorStateList
 import com.example.giapha.ui.common.hienHopChonNgay
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -9,22 +10,27 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.BoLocKhongGian
 import com.example.giapha.data.DongKhongGianHeThong
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.data.TrangKhongGianHeThong
 import com.example.giapha.databinding.ActivityKhongGianHeThongBinding
 import com.example.giapha.databinding.DialogLocKhongGianBinding
 import com.example.giapha.databinding.ItemKhongGianHeThongBinding
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.attachPhoneFormat
-import com.example.giapha.ui.common.formatPhone
+import com.example.giapha.ui.common.ganDinhDangSdt
+import com.example.giapha.ui.common.dinhDangSdt
+import com.example.giapha.ui.common.dinhDangNgay
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * GD-23 — Danh sách không gian toàn hệ thống (AdminApp). 20 dòng mỗi trang, mới tạo xếp trước.
@@ -36,11 +42,11 @@ class KhongGianHeThongFragment : Fragment() {
 
     private var _b: ActivityKhongGianHeThongBinding? = null
     private val b get() = _b!!
-    private val repo get() = Services.repository
-    private val fmtNgay = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
     private var trang = 1
     private var loc = BoLocKhongGian()
     private var daCoDuLieu = false
+    private var jobTai: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _b = ActivityKhongGianHeThongBinding.inflate(inflater, container, false)
@@ -76,8 +82,10 @@ class KhongGianHeThongFragment : Fragment() {
 
         b.pagination.onPageChange = {
             trang = it
-            tai()
-            b.scroll.scrollTo(0, 0)
+            viewLifecycleOwner.lifecycleScope.launch {
+                tai().join()
+                b.scroll.scrollTo(0, 0)
+            }
         }
         capNhatDaiLoc()
     }
@@ -87,15 +95,20 @@ class KhongGianHeThongFragment : Fragment() {
         tai()
     }
 
-    private fun tai() {
+    private fun tai(): Job {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.danhSachKhongGianHeThong(loc, trang)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()
+        val job = viewLifecycleOwner.lifecycleScope.launch {
+            when (val r = kho.danhSachKhongGianHeThong(loc, trang)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
+        jobTai = job
+        return job
     }
 
     private fun hien(t: TrangKhongGianHeThong) {
@@ -121,8 +134,9 @@ class KhongGianHeThongFragment : Fragment() {
         val r = ItemKhongGianHeThongBinding.inflate(layoutInflater, b.list, false)
         val kg = d.khongGian
         r.tvName.text = kg.tenKhongGian
-        r.tvName.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (kg.cheDoRiengTu) R.drawable.ic_lock else 0, 0)
-        r.tvSub.text = "Người tạo: ${d.tenChu} · ${kg.ngayTao.format(fmtNgay)}"
+        r.tvName.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (kg.cheDoRiengTu) R.drawable.bieutuong_khoa else 0, 0)
+        TextViewCompat.setCompoundDrawableTintList(r.tvName, ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.chu_goi_y)))
+        r.tvSub.text = "Người tạo: ${d.tenChu} · ${kg.ngayTao.dinhDangNgay()}"
         r.root.setOnClickListener { Routes.moChiTietKhongGianHeThong(requireActivity(), kg.idKhongGian) }
         return r.root
     }
@@ -151,13 +165,13 @@ class KhongGianHeThongFragment : Fragment() {
         var tu: LocalDate? = loc.tuNgay
         var den: LocalDate? = loc.denNgay
 
-        d.etSdt.attachPhoneFormat()
+        d.etSdt.ganDinhDangSdt()
         d.etTenChu.setText(loc.tenChu)
-        if (loc.sdtChu.isNotEmpty()) d.etSdt.setText(formatPhone(loc.sdtChu))
+        if (loc.sdtChu.isNotEmpty()) d.etSdt.setText(dinhDangSdt(loc.sdtChu))
 
         fun hienNgay() {
-            d.tvTu.text = tu?.format(fmtNgay) ?: ""
-            d.tvDen.text = den?.format(fmtNgay) ?: ""
+            d.tvTu.text = tu?.dinhDangNgay() ?: ""
+            d.tvDen.text = den?.dinhDangNgay() ?: ""
             d.ivXoaTu.visibility = if (tu == null) View.GONE else View.VISIBLE
             d.ivXoaDen.visibility = if (den == null) View.GONE else View.VISIBLE
             d.tvError.visibility = View.GONE
@@ -207,4 +221,4 @@ class KhongGianHeThongFragment : Fragment() {
     private fun chonNgay(hienTai: LocalDate?, khiChon: (LocalDate) -> Unit) {
         hienHopChonNgay(parentFragmentManager, hienTai, chanTuongLai = false, khiChon = khiChon)
     }
-}
+}

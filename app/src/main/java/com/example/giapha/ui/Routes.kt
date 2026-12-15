@@ -3,7 +3,7 @@ package com.example.giapha.ui
 import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.model.LoaiTaiKhoan
 import com.example.giapha.model.TaiKhoan
 import com.example.giapha.ui.auth.LoginActivity
@@ -57,7 +57,7 @@ object Routes {
     }
 
     fun dangXuat(activity: Activity) {
-        Services.repository.dangXuat()
+        DichVu.kho.dangXuat()
         activity.moMoi(LoginActivity::class.java)
     }
 

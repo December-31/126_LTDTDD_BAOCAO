@@ -7,43 +7,50 @@ import android.view.View
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.example.giapha.R
 import com.example.giapha.data.ChaMeChon
 import com.example.giapha.data.KetQuaTim
+import com.example.giapha.data.Kq
 import com.example.giapha.data.QuanHeMoi
 import com.example.giapha.databinding.ItemSearchResultBinding
 import com.example.giapha.databinding.ViewPersonPickerBinding
 import com.example.giapha.model.LoaiQuanHe
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.anBanPhim
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.datNgay
 
 /**
  * Khối "tìm một người trong cây rồi chọn" của GD-07.
  * cheDoCon = true: hiện Loại quan hệ + Ngày xác lập. false (vợ/chồng): hiện Ngày cưới + Thứ tự hôn nhân.
  * loaiTru: id người đã được chọn ở khối khác, không hiện lại trong kết quả.
  * khiDoi: gọi khi chọn hoặc bỏ chọn người.
- *  Chọn xong: ô tìm và danh sách kết quả thu lại, chỉ còn một dòng người đã chọn kèm "Đổi người".
- *  Người đã chọn chỉ mất khi bấm "Đổi người", không mất khi gõ hay xóa chữ.
+ * scope: phạm vi coroutine của màn hình (lifecycleScope); timKiem là hàm suspend chạy trong đó.
+ * Chọn xong: ô tìm và danh sách kết quả thu lại, chỉ còn một dòng người đã chọn kèm "Đổi người".
+ * Người đã chọn chỉ mất khi bấm "Đổi người", không mất khi gõ hay xóa chữ.
  */
 class PersonPicker(
     private val b: ViewPersonPickerBinding,
     private val cheDoCon: Boolean,
     goiY: String,
-    private val timKiem: (String) -> List<KetQuaTim>,
+    private val scope: CoroutineScope,
+    private val timKiem: suspend (String) -> Kq<List<KetQuaTim>>,
     private val loaiTru: () -> Int?,
     private val chonNgay: (LocalDate?, (LocalDate) -> Unit) -> Unit,
     private val khiDoi: () -> Unit
 ) {
     private val ctx: Context = b.root.context
     private val d = ctx.resources.displayMetrics.density
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     private var ketQua: List<KetQuaTim> = emptyList()
     private var chon: KetQuaTim? = null
     private var loai = LoaiQuanHe.RUOT
     private var ngay: LocalDate? = null
+    private var jobTim: Job? = null
 
     val root: View get() = b.root
     val daChon: Boolean get() = chon != null
@@ -56,15 +63,16 @@ class PersonPicker(
         b.etSearch.doAfterTextChanged { tim(it?.toString().orEmpty()) }
         b.btnChange.setOnClickListener { doiNguoi() }
         b.fieldXacLap.setOnClickListener {
-            chonNgay(ngay) { n -> ngay = n; hienNgay(b.tvXacLap, n) }
+            chonNgay(ngay) { n -> ngay = n; b.tvXacLap.datNgay(n) }
         }
         b.fieldCuoi.setOnClickListener {
-            chonNgay(ngay) { n -> ngay = n; hienNgay(b.tvCuoi, n) }
+            chonNgay(ngay) { n -> ngay = n; b.tvCuoi.datNgay(n) }
         }
     }
 
-    fun hienLoi(co: Boolean) {
+    fun hienLoi(co: Boolean, thongBao: String = "Vui lòng chọn ít nhất 1 người trong tìm kiếm") {
         b.fieldSearch.isActivated = co
+        b.tvSearchError.text = thongBao
         b.tvSearchError.visibility = if (co) View.VISIBLE else View.GONE
     }
 
@@ -81,15 +89,29 @@ class PersonPicker(
     private fun tim(q: String) {
         hienLoi(false)
         b.emptyBox.visibility = View.GONE
-        ketQua = if (q.isBlank()) emptyList()
-        else {
-            val bo = loaiTru()
-            timKiem(q.trim()).filter { it.idO != bo }
+        jobTim?.cancel()                              // gõ nhanh: chỉ giữ lần tìm mới nhất
+        if (q.isBlank()) {
+            ketQua = emptyList()
+            ve()
+            capNhatNhom()
+            return
         }
-        if (q.isNotBlank() && ketQua.isEmpty()) b.emptyBox.visibility = View.VISIBLE
-        ve()
-        capNhatNhom()
-
+        jobTim = scope.launch {
+            val bo = loaiTru()
+            when (val r = timKiem(q.trim())) {
+                is Kq.Loi -> {
+                    ketQua = emptyList()
+                    b.emptyBox.visibility = View.GONE
+                    hienLoi(true, r.thongBao)
+                }
+                is Kq.Ok -> {
+                    ketQua = r.giaTri.filter { it.idO != bo }
+                    if (ketQua.isEmpty()) b.emptyBox.visibility = View.VISIBLE
+                }
+            }
+            ve()
+            capNhatNhom()
+        }
     }
 
     private fun ve() {
@@ -101,6 +123,7 @@ class PersonPicker(
             b.resultsBox.addView(r.root)
         }
     }
+
     private fun veDong(inflater: LayoutInflater, cha: android.view.ViewGroup, kq: KetQuaTim, bat: Boolean): ItemSearchResultBinding {
         val r = ItemSearchResultBinding.inflate(inflater, cha, false)
         r.tvName.text = kq.hoTen
@@ -109,13 +132,14 @@ class PersonPicker(
         r.ivCheck.visibility = if (bat) View.VISIBLE else View.GONE
         r.root.background = GradientDrawable().apply {
             cornerRadius = 12 * d
-            setColor(ContextCompat.getColor(ctx, if (bat) R.color.green_light else R.color.surface))
-            setStroke(d.toInt(), ContextCompat.getColor(ctx, if (bat) R.color.green_mid else R.color.border_default))
+            setColor(ContextCompat.getColor(ctx, if (bat) R.color.xanh_nhat else R.color.be_mat))
+            setStroke(d.toInt(), ContextCompat.getColor(ctx, if (bat) R.color.xanh_vua else R.color.vien_mac_dinh))
         }
         return r
     }
 
     private fun chonNguoi(kq: KetQuaTim) {
+        jobTim?.cancel()                              // bỏ lần tìm đang chờ
         chon = kq
         hienLoi(false)
         if (!cheDoCon) b.etOrder.setText((kq.soHonNhan + 1).toString())   // gợi ý thứ tự tiếp theo
@@ -148,13 +172,10 @@ class PersonPicker(
         b.etSearch.requestFocus()
         khiDoi()
     }
+
     private fun capNhatNhom() {
         b.groupCon.visibility = if (chon != null && cheDoCon) View.VISIBLE else View.GONE
         b.groupVo.visibility = if (chon != null && !cheDoCon) View.VISIBLE else View.GONE
     }
 
-    private fun hienNgay(tv: TextView, n: LocalDate) {
-        tv.text = n.format(fmt)
-        tv.setTextColor(ctx.getColor(R.color.text_primary))
-    }
 }

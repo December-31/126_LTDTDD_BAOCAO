@@ -5,15 +5,17 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityBioEditBinding
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setTextAction
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
-import com.google.android.material.snackbar.Snackbar
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datChuHanhDong
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
+import com.example.giapha.ui.common.baoLoi
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -31,7 +33,7 @@ class BioEditActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityBioEditBinding
     private lateinit var btnSave: TextView
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
     private var idKhongGian = 0
     private var idO = 0
     private var goc = ""          // nội dung lúc mở màn; rỗng = chế độ Viết mới
@@ -40,31 +42,21 @@ class BioEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
-        if (repo.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) { finish(); return }
-        when (val r = repo.tieuSuVaBinhLuan(idO)) {
-            is Kq.Loi -> {
-                Toast.makeText(this, r.thongBao, Toast.LENGTH_LONG).show()
-                finish(); return
-            }
-            is Kq.Ok -> goc = r.giaTri.tieuSu?.noiDung.orEmpty()
-        }
 
         b = ActivityBioEditBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, if (goc.isEmpty()) "Viết tiểu sử" else "Sửa tiểu sử")
-        btnSave = b.appBar.setTextAction(this, "Lưu") { luu() }
-        b.content.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Tiểu sử")
+        btnSave = b.appBar.datChuHanhDong(this, "Lưu") { luu() }
+        b.content.lotLeDay()
 
-        b.etBio.setText(goc)
+        b.etBio.isEnabled = false
         b.etBio.doAfterTextChanged { capNhat() }
-        b.etBio.requestFocus()
-        b.etBio.setSelection(b.etBio.text.length)
         capNhat()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!coThayDoi()) { thoat(this); return }
-                showConfirmDialog(
+                hienHopXacNhan(
                     title = "Bỏ qua thay đổi?",
                     message = "Nội dung bạn đang viết sẽ không được lưu.",
                     confirmText = "Bỏ qua",
@@ -73,6 +65,30 @@ class BioEditActivity : AppCompatActivity() {
                 ) { thoat(this) }
             }
         })
+        nap()
+    }
+
+    private fun nap() {
+        lifecycleScope.launch {
+            if (kho.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) {
+                finish()
+                return@launch
+            }
+            when (val r = kho.tieuSuVaBinhLuan(idO)) {
+                is Kq.Loi -> {
+                    Toast.makeText(this@BioEditActivity, r.thongBao, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                is Kq.Ok -> {
+                    goc = r.giaTri.tieuSu?.noiDung.orEmpty()
+                    b.appBar.tvTitle.text = if (goc.isEmpty()) "Viết tiểu sử" else "Sửa tiểu sử"
+                    b.etBio.isEnabled = true
+                    b.etBio.setText(goc)
+                    b.etBio.requestFocus()
+                    b.etBio.setSelection(b.etBio.text.length)
+                }
+            }
+        }
     }
 
     private fun thoat(cb: OnBackPressedCallback) {
@@ -95,14 +111,17 @@ class BioEditActivity : AppCompatActivity() {
     private fun luu() {
         btnSave.isEnabled = false            // tránh bấm hai lần khi đang lưu
         btnSave.alpha = 0.5f
-        when (val r = repo.luuTieuSu(idO, noiDung())) {
-            is Kq.Loi -> {
-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-                capNhat()
-            }
-            is Kq.Ok -> {
-                Toast.makeText(this, "Đã lưu tiểu sử", Toast.LENGTH_SHORT).show()
-                finish()
+        val nd = noiDung()
+        lifecycleScope.launch {
+            when (val r = kho.luuTieuSu(idO, nd)) {
+                is Kq.Loi -> {
+                    b.root.baoLoi(r.thongBao)
+                    capNhat()
+                }
+                is Kq.Ok -> {
+                    Toast.makeText(this@BioEditActivity, "Đã lưu tiểu sử", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
             }
         }
     }

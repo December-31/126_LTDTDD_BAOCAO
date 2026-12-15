@@ -17,27 +17,33 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.giapha.R
 import com.example.giapha.data.Kq
 import com.example.giapha.data.KhongGianCuaToi
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivitySpaceListBinding
 import com.example.giapha.databinding.DialogCreateSpaceBinding
 import com.example.giapha.databinding.ItemSpaceBinding
 import com.example.giapha.ui.Routes
 import com.example.giapha.ui.common.ChamNgoaiAnBanPhim
-import com.example.giapha.ui.common.applySystemBarsPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setRoleBadge
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeHeThong
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datNhanVaiTro
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienChuLoi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** GD-03 — Danh sách Không gian của tôi. */
 class SpaceListActivity : AppCompatActivity() {
 
     private lateinit var b: ActivitySpaceListBinding
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
+    private var daCoDuLieu = false
+    private var jobTai: Job? = null
     private val adapter = SpaceAdapter { Routes.moKhongGian(this, it.khongGian.idKhongGian) }
     private val chamNgoai = ChamNgoaiAnBanPhim(this)
 
@@ -50,12 +56,12 @@ class SpaceListActivity : AppCompatActivity() {
         setContentView(b.root)
 
         // Thanh tiêu đề: dùng nút bên trái làm nút mở sidebar
-        b.appBar.setup(this, "Không gian của tôi")
-        b.appBar.btnBack.setImageResource(R.drawable.ic_menu)
+        b.appBar.datTieuDe(this, "Không gian của tôi")
+        b.appBar.btnBack.setImageResource(R.drawable.bieutuong_menu)
         b.appBar.btnBack.contentDescription = "Mở menu"
         b.appBar.btnBack.setOnClickListener { b.drawer.openDrawer(GravityCompat.START) }
 
-        b.drawerPanel.applySystemBarsPadding()
+        b.drawerPanel.lotLeHeThong()
         keepFabAboveNavBar()
 
         b.rvSpaces.layoutManager = LinearLayoutManager(this)
@@ -86,27 +92,32 @@ class SpaceListActivity : AppCompatActivity() {
 
     private fun load() {
         val query = b.etSearch.text.toString()
-        when (val r = repo.danhSachKhongGian(query)) {
-            is Kq.Loi -> {
-                adapter.submit(emptyList())
-                b.stateView.showError(r.thongBao) { load() }
-            }
-            is Kq.Ok -> {
-                adapter.submit(r.giaTri)
-                when {
-                    r.giaTri.isNotEmpty() -> b.stateView.hide()
-                    query.isBlank() -> b.stateView.showEmpty(
-                        "Bạn chưa tham gia Không gian nào — tạo mới hoặc nhập mã mời để bắt đầu"
-                    )
-                    else -> b.stateView.showEmpty("Không tìm thấy kết quả")
+        if (!daCoDuLieu) b.stateView.showLoading()
+        jobTai?.cancel()                                  // gõ nhanh: chỉ giữ lần tải mới nhất
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.danhSachKhongGian(query)) {
+                is Kq.Loi -> {
+                    adapter.submit(emptyList())
+                    b.stateView.showError(r.thongBao) { load() }
+                }
+                is Kq.Ok -> {
+                    daCoDuLieu = true
+                    adapter.submit(r.giaTri)
+                    when {
+                        r.giaTri.isNotEmpty() -> b.stateView.hide()
+                        query.isBlank() -> b.stateView.showEmpty(
+                            "Bạn chưa tham gia Không gian nào — tạo mới hoặc nhập mã mời để bắt đầu"
+                        )
+                        else -> b.stateView.showEmpty("Không tìm thấy kết quả")
+                    }
                 }
             }
         }
     }
 
     private fun bindAccount() {
-        val tk = repo.taiKhoanHienTai() ?: return Routes.dangXuat(this)
-        b.tvAvatar.text = initialOf(tk.tenHienThi)
+        val tk = kho.taiKhoanHienTai() ?: return Routes.dangXuat(this)
+        b.tvAvatar.text = chuCaiDau(tk.tenHienThi)
         b.tvAccountName.text = tk.tenHienThi
         b.tvAccountPhone.text = tk.sdt
     }
@@ -150,16 +161,20 @@ class SpaceListActivity : AppCompatActivity() {
         }
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnCreate.setOnClickListener {
-            when (val r = repo.taoKhongGian(d.etName.text.toString())) {
-                is Kq.Loi -> {
-                    d.etName.isActivated = true
-                    d.tvError.text = r.thongBao
-                    d.tvError.visibility = View.VISIBLE
-                }
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    load()
-                    Routes.moKhongGian(this, r.giaTri.idKhongGian)   // tạo xong vào thẳng cây
+            val ten = d.etName.text.toString()
+            d.btnCreate.isEnabled = false                 // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val r = kho.taoKhongGian(ten)) {
+                    is Kq.Loi -> {
+                        d.btnCreate.isEnabled = true
+                        d.etName.isActivated = true
+                        d.tvError.hienChuLoi(r.thongBao)
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        load()
+                        Routes.moKhongGian(this@SpaceListActivity, r.giaTri.idKhongGian)   // tạo xong vào thẳng cây
+                    }
                 }
             }
         }
@@ -197,7 +212,7 @@ private class SpaceAdapter(
         val item = items[position]
         h.b.tvName.text = item.khongGian.tenKhongGian
         h.b.ivLock.visibility = if (item.khongGian.cheDoRiengTu) View.VISIBLE else View.GONE
-        h.b.badge.setRoleBadge(item.vaiTro.db)
+        h.b.badge.datNhanVaiTro(item.vaiTro.db)
         h.b.root.setOnClickListener { onClick(item) }
     }
 }

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen"
+    android:background="@color/nen_man_hinh"
     android:orientation="vertical">
 
     <!-- Hàng tìm kiếm: ô tìm tên không gian + nút bộ lọc -->
@@ -21,7 +22,7 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:addStatesFromChildren="true"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
@@ -31,7 +32,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_search" />
+                android:src="@drawable/bieutuong_tim_kiem" />
 
             <EditText
                 android:id="@+id/etSearch"
@@ -45,8 +46,8 @@
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_hint"
+                android:textColor="@color/chu_chinh"
+                android:textColorHint="@color/chu_goi_y"
                 android:textSize="16sp" />
 
             <ImageView
@@ -55,8 +56,9 @@
                 android:layout_height="32dp"
                 android:contentDescription="Xóa nội dung tìm"
                 android:padding="6dp"
-                android:src="@drawable/ic_close"
-                android:visibility="gone" />
+                android:src="@drawable/bieutuong_dong"
+                android:visibility="gone"
+                app:tint="@color/chu_goi_y" />
         </LinearLayout>
 
         <FrameLayout
@@ -64,7 +66,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:clickable="true"
             android:contentDescription="Bộ lọc"
             android:focusable="true">
@@ -74,7 +76,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_filter" />
+                android:src="@drawable/bieutuong_loc" />
 
             <!-- Chấm báo đang có lọc nâng cao -->
             <View
@@ -84,7 +86,8 @@
                 android:layout_gravity="top|end"
                 android:layout_marginTop="8dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_circle_gold"
+                android:background="@drawable/nen_hinh_tron"
+                android:backgroundTint="@color/vang"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
@@ -97,7 +100,7 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="16dp"
-        android:background="@color/peach_light"
+        android:background="@color/dao_nhat"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="12dp"
@@ -112,7 +115,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/chu_chinh"
             android:textSize="13sp" />
 
         <TextView
@@ -122,7 +125,7 @@
             android:layout_marginStart="12dp"
             android:fontFamily="@font/be_vietnam_pro_bold"
             android:text="Bỏ lọc"
-            android:textColor="@color/brown_primary"
+            android:textColor="@color/nau_chinh"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -148,14 +151,14 @@
                 android:paddingBottom="8dp" />
         </ScrollView>
 
-        <com.example.giapha.ui.common.StateView
+        <com.example.giapha.ui.common.TrangThaiView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
     </FrameLayout>
 
     <!-- Ghim đáy -->
-    <com.example.giapha.ui.common.PaginationView
+    <com.example.giapha.ui.common.PhanTrangView
         android:id="@+id/pagination"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />

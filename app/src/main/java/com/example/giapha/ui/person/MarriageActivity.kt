@@ -13,11 +13,14 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.example.giapha.R
 import com.example.giapha.data.DongHonNhan
 import com.example.giapha.data.HonNhanCuaO
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityMarriageBinding
 import com.example.giapha.databinding.DialogMarriageEditBinding
 import com.example.giapha.databinding.DialogRelationAddBinding
@@ -25,14 +28,16 @@ import com.example.giapha.databinding.ItemMarriageCardBinding
 import com.example.giapha.databinding.ViewPersonPickerBinding
 import com.example.giapha.model.TrangThaiHonNhan
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.datNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-13 — Quản lý quan hệ hôn nhân của một Ô (Admin, Quản lý).
@@ -47,8 +52,8 @@ class MarriageActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityMarriageBinding
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
+    private var jobTai: Job? = null
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -61,8 +66,8 @@ class MarriageActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "Quan hệ hôn nhân")
-        b.scroll.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Quan hệ hôn nhân")
+        b.scroll.lotLeDay()
         b.btnAdd.setOnClickListener { hopThem() }
     }
 
@@ -73,12 +78,15 @@ class MarriageActivity : AppCompatActivity() {
 
     private fun tai() {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.honNhanCua(idO)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
+        jobTai = lifecycleScope.launch {
+            when (val r = kho.honNhanCua(idO)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
     }
 
@@ -97,21 +105,21 @@ class MarriageActivity : AppCompatActivity() {
         d.ds.forEachIndexed { i, h ->
             val c = ItemMarriageCardBinding.inflate(layoutInflater, b.listMarriages, false)
             c.tvName.text = h.hoTen
-            c.tvName.setTextColor(getColor(if (h.conSong) R.color.text_primary else R.color.text_hint))
+            c.tvName.setTextColor(getColor(if (h.conSong) R.color.chu_chinh else R.color.chu_goi_y))
             c.avatar.hienCuaO(h.anh, h.hoTen, h.conSong)
             datTrangThai(c.tvStatus, h.trangThai)
 
             c.rowWedding.visibility = if (h.ngayCoi != null) View.VISIBLE else View.GONE
-            c.tvWedding.text = "Ngày cưới: ${h.ngayCoi?.format(fmt)}"
+            c.tvWedding.text = "Ngày cưới: ${h.ngayCoi?.dinhDangNgay()}"
             val coLy = h.trangThai == TrangThaiHonNhan.DA_LY_HON && h.ngayLyHon != null
             c.rowDivorce.visibility = if (coLy) View.VISIBLE else View.GONE
-            c.tvDivorce.text = "Ngày ly hôn: ${h.ngayLyHon?.format(fmt)}"
+            c.tvDivorce.text = "Ngày ly hôn: ${h.ngayLyHon?.dinhDangNgay()}"
 
             c.tvOrder.visibility = if (nhieu) View.VISIBLE else View.GONE
             c.tvOrder.text = "Lần ${h.thuTu ?: (i + 1)}"
             c.tvOrder.background = GradientDrawable().apply {
                 cornerRadius = 100 * resources.displayMetrics.density
-                setStroke(resources.displayMetrics.density.toInt(), getColor(R.color.brown_primary))
+                setStroke(resources.displayMetrics.density.toInt(), getColor(R.color.nau_chinh))
             }
 
             c.infoBox.setOnClickListener { Routes.moChiTietO(this, idKhongGian, h.idNguoi) }
@@ -124,9 +132,9 @@ class MarriageActivity : AppCompatActivity() {
     /** Đang kết hôn: xanh nhạt; Đã ly hôn: nâu xám nhạt; Góa: xám. Không dùng đỏ. */
     private fun datTrangThai(tv: TextView, t: TrangThaiHonNhan) {
         val (nen, chu) = when (t) {
-            TrangThaiHonNhan.DANG_KET_HON -> R.color.green_light to R.color.green_dark
-            TrangThaiHonNhan.DA_LY_HON -> R.color.peach to R.color.brown_pressed
-            TrangThaiHonNhan.GOA -> R.color.border_default to R.color.text_secondary
+            TrangThaiHonNhan.DANG_KET_HON -> R.color.xanh_nhat to R.color.xanh_dam
+            TrangThaiHonNhan.DA_LY_HON -> R.color.dao_nhat to R.color.nau_khi_nhan
+            TrangThaiHonNhan.GOA -> R.color.vien_mac_dinh to R.color.chu_phu
         }
         tv.text = t.nhan
         tv.setTextColor(getColor(chu))
@@ -146,11 +154,12 @@ class MarriageActivity : AppCompatActivity() {
             b = ViewPersonPickerBinding.inflate(layoutInflater, d.pickerHost, false),
             cheDoCon = false,                       // chế độ vợ/chồng: Ngày cưới + Thứ tự hôn nhân
             goiY = "Tìm kiếm theo tên...",
+            scope = lifecycleScope,
             timKiem = { q ->
-                when (val r = repo.timUngVienHonNhan(idO, q)) {
+                when (val r = kho.timUngVienHonNhan(idO, q)) {
                     // Gợi ý thứ tự = số hôn nhân nhiều nhất của hai người + 1
-                    is Kq.Ok -> r.giaTri.map { it.copy(soHonNhan = maxOf(it.soHonNhan, soHonNhanCuaO)) }
-                    is Kq.Loi -> emptyList()
+                    is Kq.Ok -> Kq.Ok(r.giaTri.map { it.copy(soHonNhan = maxOf(it.soHonNhan, soHonNhanCuaO)) })
+                    is Kq.Loi -> r
                 }
             },
             loaiTru = { null },
@@ -164,12 +173,18 @@ class MarriageActivity : AppCompatActivity() {
         d.btnConfirm.setOnClickListener {
             val chon = picker.voChong()
             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
-            when (val r = repo.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    tai()
-                    Snackbar.make(b.root, "Đã thêm hôn nhân", Snackbar.LENGTH_SHORT).show()
+            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val r = kho.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
+                    is Kq.Loi -> {
+                        d.btnConfirm.isEnabled = true
+                        d.tvError.hienChuLoi(r.thongBao)
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        tai()
+                        Snackbar.make(b.root, "Đã thêm hôn nhân", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -183,8 +198,8 @@ class MarriageActivity : AppCompatActivity() {
         val dp = resources.displayMetrics.density
         d.rowPerson.background = GradientDrawable().apply {   // hộp xám: không đổi được
             cornerRadius = 12 * dp
-            setColor(getColor(R.color.peach_light))
-            setStroke(dp.toInt(), getColor(R.color.border_default))
+            setColor(getColor(R.color.dao_nhat))
+            setStroke(dp.toInt(), getColor(R.color.vien_mac_dinh))
         }
         d.tvPersonName.text = h.hoTen
         d.avatarPerson.hienCuaO(h.anh, h.hoTen, h.conSong)
@@ -194,24 +209,20 @@ class MarriageActivity : AppCompatActivity() {
         var trangThai = h.trangThai
         d.etOrder.setText((h.thuTu ?: 1).toString())
 
-        fun hienNgay(tv: TextView, n: LocalDate?, goiY: String) {
-            tv.text = n?.format(fmt) ?: goiY
-            tv.setTextColor(getColor(if (n != null) R.color.text_primary else R.color.text_hint))
-        }
         fun capNhatTrangThai() {
             d.tvStatus.text = trangThai.nhan
             d.groupDivorce.visibility = if (trangThai == TrangThaiHonNhan.DA_LY_HON) View.VISIBLE else View.GONE
             d.noteBox.visibility = if (trangThai == TrangThaiHonNhan.DANG_KET_HON) View.GONE else View.VISIBLE
         }
-        hienNgay(d.tvWedding, ngayCoi, "Chọn ngày (tùy chọn)")
-        hienNgay(d.tvDivorce, ngayLy, "Chọn ngày ly hôn")
+        d.tvWedding.datNgay(ngayCoi, "Chọn ngày (tùy chọn)")
+        d.tvDivorce.datNgay(ngayLy, "Chọn ngày ly hôn")
         capNhatTrangThai()
 
         d.fieldWedding.setOnClickListener {
-            chonNgay(ngayCoi, null) { n -> ngayCoi = n; hienNgay(d.tvWedding, n, ""); d.tvError.visibility = View.GONE }
+            chonNgay(ngayCoi, null) { n -> ngayCoi = n; d.tvWedding.datNgay(n, ""); d.tvError.visibility = View.GONE }
         }
         d.fieldDivorce.setOnClickListener {
-            chonNgay(ngayLy, ngayCoi) { n -> ngayLy = n; hienNgay(d.tvDivorce, n, ""); d.tvError.visibility = View.GONE }
+            chonNgay(ngayLy, ngayCoi) { n -> ngayLy = n; d.tvDivorce.datNgay(n, ""); d.tvError.visibility = View.GONE }
         }
         d.fieldStatus.setOnClickListener {
             PopupMenu(this, d.fieldStatus).apply {
@@ -230,12 +241,18 @@ class MarriageActivity : AppCompatActivity() {
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnConfirm.setOnClickListener {
             val thuTu = d.etOrder.text.toString().toIntOrNull() ?: 0
-            when (val r = repo.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
-                is Kq.Ok -> {
-                    dialog.dismiss()
-                    tai()
-                    Snackbar.make(b.root, "Đã cập nhật hôn nhân", Snackbar.LENGTH_SHORT).show()
+            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
+            lifecycleScope.launch {
+                when (val r = kho.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
+                    is Kq.Loi -> {
+                        d.btnConfirm.isEnabled = true
+                        d.tvError.hienChuLoi(r.thongBao)
+                    }
+                    is Kq.Ok -> {
+                        dialog.dismiss()
+                        tai()
+                        Snackbar.make(b.root, "Đã cập nhật hôn nhân", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -245,17 +262,19 @@ class MarriageActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ hộp xóa
 
     private fun hopXoa(h: DongHonNhan) {
-        showConfirmDialog(
+        hienHopXacNhan(
             title = "Xóa quan hệ hôn nhân với ${h.hoTen}?",
             message = "",
             confirmText = "Xóa",
             showIcon = false
         ) {
-            when (val r = repo.xoaHonNhan(h.id)) {
-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-                is Kq.Ok -> {
-                    tai()
-                    Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                when (val r = kho.xoaHonNhan(h.id)) {
+                    is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                    is Kq.Ok -> {
+                        tai()
+                        Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

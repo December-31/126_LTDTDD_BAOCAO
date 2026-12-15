@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_chip_relation"
+    android:background="@drawable/nen_nhan_quan_he"
     android:gravity="center_vertical"
     android:minHeight="44dp"
     android:orientation="horizontal"
@@ -25,7 +25,7 @@
         android:ellipsize="end"
         android:fontFamily="@font/be_vietnam_pro_semibold"
         android:maxLines="1"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/chu_chinh"
         android:textSize="14sp" />
 
     <TextView
@@ -44,5 +44,5 @@
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_chevron_right" />
+        android:src="@drawable/bieutuong_mui_ten_phai" />
 </LinearLayout>

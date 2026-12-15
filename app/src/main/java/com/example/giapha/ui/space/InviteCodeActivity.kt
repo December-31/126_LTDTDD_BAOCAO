@@ -3,6 +3,7 @@ package com.example.giapha.ui.space
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
@@ -11,16 +12,20 @@ import android.os.Looper
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityInviteCodeBinding
 import com.example.giapha.model.VaiTro
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setup
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datTieuDe
 import java.time.Duration
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * GD-16 — Tạo mã mời cho khách xem tạm. Admin, Quản lý, Thành viên, Thành viên hờ (không phải Khách tạm).
@@ -36,8 +41,10 @@ class InviteCodeActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityInviteCodeBinding
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
     private var idKhongGian = 0
+
+    private var daDuyetQuyen = false
 
     private var ma: String? = null
     private var hetHanMs = 0L        // giờ hết hạn (epoch millis)
@@ -49,16 +56,15 @@ class InviteCodeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
-        val vt = repo.vaiTroCuaToi(idKhongGian)?.vaiTro
-        if (vt == null || vt == VaiTro.KHACH_TAM) { finish(); return }
-
         b = ActivityInviteCodeBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Mã mời")
-        b.appBar.btnBack.setImageResource(R.drawable.ic_close_white)
+        b.appBar.datTieuDe(this, "Mã mời")
+        b.appBar.btnBack.setImageResource(R.drawable.bieutuong_dong)
+        b.appBar.btnBack.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.trang))
         b.appBar.btnBack.contentDescription = "Đóng"
-        b.scroll.applyBottomInsetPadding()
+        b.scroll.lotLeDay()
         b.ringExpired.progress = 0f
+        b.btnCreate.isEnabled = false
 
         b.btnCreate.setOnClickListener { tao() }
         b.btnCreateAgain.setOnClickListener { tao() }
@@ -71,6 +77,19 @@ class InviteCodeActivity : AppCompatActivity() {
             hetHanMs = savedInstanceState.getLong(KEY_HET_HAN)
             tongMs = savedInstanceState.getLong(KEY_TONG, 1L)
             hienMa()
+        }
+        kiemTraQuyen()
+    }
+
+    private fun kiemTraQuyen() {
+        lifecycleScope.launch {
+            val vt = kho.vaiTroCuaToi(idKhongGian)?.vaiTro
+            if (vt == null || vt == VaiTro.KHACH_TAM) {
+                finish()
+                return@launch
+            }
+            daDuyetQuyen = true
+            b.btnCreate.isEnabled = true
         }
     }
 
@@ -96,21 +115,24 @@ class InviteCodeActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ tạo mã
 
     private fun tao() {
+        if (!daDuyetQuyen) return
         dongNutTao(true)
-        when (val r = repo.taoMaMoi(idKhongGian)) {
-            is Kq.Loi -> {
-                dongNutTao(false)
-                b.stateView.showError(r.thongBao) { b.stateView.hide(); tao() }
-            }
-            is Kq.Ok -> {
-                dongNutTao(false)
-                b.stateView.hide()
-                val c = r.giaTri
-                ma = c.ma
-                hetHanMs = c.ngayHetHan.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                tongMs = maxOf(1L, Duration.between(c.ngayTao, c.ngayHetHan).toMillis())
-                hienMa()
-                nhip()
+        lifecycleScope.launch {
+            when (val r = kho.taoMaMoi(idKhongGian)) {
+                is Kq.Loi -> {
+                    dongNutTao(false)
+                    b.stateView.showError(r.thongBao) { b.stateView.hide(); tao() }
+                }
+                is Kq.Ok -> {
+                    dongNutTao(false)
+                    b.stateView.hide()
+                    val c = r.giaTri
+                    ma = c.ma
+                    hetHanMs = c.ngayHetHan.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    tongMs = maxOf(1L, Duration.between(c.ngayTao, c.ngayHetHan).toMillis())
+                    hienMa()
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) nhip()
+                }
             }
         }
     }
@@ -141,7 +163,7 @@ class InviteCodeActivity : AppCompatActivity() {
         b.blockExpired.visibility = View.GONE
         b.tvCode.text = ma
         b.tvCode.paintFlags = b.tvCode.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-        b.tvCode.setTextColor(getColor(R.color.text_primary))
+        b.tvCode.setTextColor(getColor(R.color.chu_chinh))
     }
 
     private fun hienHetHan() {
@@ -150,7 +172,7 @@ class InviteCodeActivity : AppCompatActivity() {
         b.blockActive.visibility = View.GONE
         b.blockExpired.visibility = View.VISIBLE
         b.tvCode.paintFlags = b.tvCode.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-        b.tvCode.setTextColor(getColor(R.color.text_hint))
+        b.tvCode.setTextColor(getColor(R.color.chu_goi_y))
     }
 
     // ------------------------------------------------------------------ sao chép, chia sẻ

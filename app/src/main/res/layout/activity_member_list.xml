@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen"
+    android:background="@color/nen_man_hinh"
     android:orientation="vertical">
 
     <include
@@ -29,7 +29,7 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="16dp"
                 android:addStatesFromChildren="true"
-                android:background="@drawable/bg_input"
+                android:background="@drawable/vien_o_nhap"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="16dp"
@@ -39,7 +39,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_search" />
+                    android:src="@drawable/bieutuong_tim_kiem" />
 
                 <EditText
                     android:id="@+id/etSearch"
@@ -54,8 +54,8 @@
                     android:inputType="textPersonName|textCapWords"
                     android:maxLength="100"
                     android:maxLines="1"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_hint"
+                    android:textColor="@color/chu_chinh"
+                    android:textColorHint="@color/chu_goi_y"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -64,7 +64,8 @@
                     android:layout_height="32dp"
                     android:contentDescription="Xóa nội dung tìm"
                     android:padding="6dp"
-                    android:src="@drawable/ic_close"
+                    android:src="@drawable/bieutuong_dong"
+                    app:tint="@color/chu_goi_y"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -120,8 +121,8 @@
                             android:layout_width="96dp"
                             android:layout_height="96dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_search"
-                            app:tint="@color/brown_primary" />
+                            android:src="@drawable/bieutuong_tim_kiem"
+                            app:tint="@color/nau_chinh" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -129,14 +130,14 @@
                             android:layout_marginTop="12dp"
                             android:fontFamily="@font/be_vietnam_pro_semibold"
                             android:text="Không tìm thấy kết quả"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/chu_chinh"
                             android:textSize="15sp" />
                     </LinearLayout>
                 </LinearLayout>
             </ScrollView>
         </LinearLayout>
 
-        <com.example.giapha.ui.common.StateView
+        <com.example.giapha.ui.common.TrangThaiView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
@@ -150,10 +151,10 @@
             android:layout_margin="16dp"
             android:fontFamily="@font/be_vietnam_pro_semibold"
             android:text="Mời thành viên"
-            android:textColor="@color/white"
+            android:textColor="@color/trang"
             android:visibility="gone"
-            app:backgroundTint="@color/brown_primary"
-            app:icon="@drawable/ic_person_add"
-            app:iconTint="@color/white" />
+            app:backgroundTint="@color/nau_chinh"
+            app:icon="@drawable/bieutuong_them_nguoi"
+            app:iconTint="@color/trang" />
     </FrameLayout>
 </LinearLayout>

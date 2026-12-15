@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen"
+    android:background="@color/nen_man_hinh"
     android:orientation="vertical">
 
     <include
@@ -30,7 +31,7 @@
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card">
+                    android:background="@drawable/nen_the">
 
                     <LinearLayout
                         android:id="@+id/bioFilled"
@@ -47,7 +48,7 @@
                             android:layout_marginEnd="36dp"
                             android:fontFamily="@font/be_vietnam_pro"
                             android:lineSpacingMultiplier="1.3"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/chu_chinh"
                             android:textIsSelectable="true"
                             android:textSize="15sp" />
 
@@ -57,7 +58,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:fontFamily="@font/be_vietnam_pro"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/chu_phu"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -67,7 +68,8 @@
                         android:layout_height="36dp"
                         android:layout_gravity="top|end"
                         android:layout_margin="12dp"
-                        android:background="@drawable/bg_circle_brown"
+                        android:background="@drawable/nen_hinh_tron"
+                        android:backgroundTint="@color/nau_chinh"
                         android:clickable="true"
                         android:contentDescription="Sửa tiểu sử"
                         android:focusable="true"
@@ -78,7 +80,8 @@
                             android:layout_height="18dp"
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_edit" />
+                            android:src="@drawable/bieutuong_sua"
+                            app:tint="@color/trang" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -94,7 +97,7 @@
                             android:layout_width="100dp"
                             android:layout_height="100dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_empty_bio" />
+                            android:src="@drawable/bieutuong_trong_tieu_su" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -102,12 +105,12 @@
                             android:layout_marginTop="12dp"
                             android:fontFamily="@font/be_vietnam_pro_bold"
                             android:text="Chưa có tiểu sử"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/chu_chinh"
                             android:textSize="15sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnWrite"
-                            style="@style/Widget.GiaPha.Button.Primary"
+                            style="@style/Widget.GiaPha.NutChinh"
                             android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:layout_marginTop="16dp"
@@ -121,7 +124,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="16dp"
-                    android:background="@color/peach" />
+                    android:background="@color/dao_nhat" />
 
                 <TextView
                     android:id="@+id/tvCommentHead"
@@ -129,7 +132,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:fontFamily="@font/be_vietnam_pro_bold"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/chu_chinh"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -153,7 +156,7 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_comment_empty" />
+                        android:src="@drawable/bieutuong_binh_luan_trong" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -161,13 +164,13 @@
                         android:layout_marginTop="8dp"
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="Chưa có bình luận nào"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/chu_phu"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
-        <com.example.giapha.ui.common.StateView
+        <com.example.giapha.ui.common.TrangThaiView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
@@ -178,7 +181,7 @@
         android:id="@+id/inputBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface"
+        android:background="@color/be_mat"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -192,7 +195,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_pill_input"
+            android:background="@drawable/nen_o_binh_luan"
             android:fontFamily="@font/be_vietnam_pro"
             android:hint="Viết bình luận..."
             android:importantForAutofill="no"
@@ -203,8 +206,8 @@
             android:paddingTop="10dp"
             android:paddingEnd="16dp"
             android:paddingBottom="10dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_hint"
+            android:textColor="@color/chu_chinh"
+            android:textColorHint="@color/chu_goi_y"
             android:textSize="15sp" />
 
         <ImageButton
@@ -212,8 +215,9 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_circle_brown"
+            android:background="@drawable/nen_hinh_tron"
+            android:backgroundTint="@color/nau_chinh"
             android:contentDescription="Gửi bình luận"
-            android:src="@drawable/ic_send" />
+            android:src="@drawable/bieutuong_gui" />
     </LinearLayout>
 </LinearLayout>

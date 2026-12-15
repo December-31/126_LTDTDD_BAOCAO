@@ -56,7 +56,7 @@ class OtpView @JvmOverloads constructor(
                 gravity = Gravity.CENTER
                 textSize = 20f
                 typeface = font
-                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                setTextColor(ContextCompat.getColor(context, R.color.chu_chinh))
             }
             boxes.add(tv)
             row.addView(tv)
@@ -92,6 +92,13 @@ class OtpView @JvmOverloads constructor(
         refresh()
     }
 
+    /** Điền sẵn cả 6 số (dùng cho "tin nhắn" OTP giả lập). Chỉ nhận chữ số, cắt đủ độ dài. */
+    fun setCode(value: String) {
+        val digits = value.filter { it.isDigit() }.take(LENGTH)
+        input.setText(digits)
+        input.setSelection(input.text.length)
+    }
+
     fun focusInput() {
         input.requestFocus()
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
@@ -104,15 +111,15 @@ class OtpView @JvmOverloads constructor(
         boxes.forEachIndexed { i, tv ->
             tv.text = text.getOrNull(i)?.toString() ?: ""
             val (strokeDp, colorRes) = when {
-                errorOn -> 1.5f to R.color.danger
-                input.hasFocus() && i == active -> 2f to R.color.brown_primary
-                i < text.length -> 1f to R.color.brown_primary
-                else -> 1f to R.color.border_default
+                errorOn -> 1.5f to R.color.do_nguy_hiem
+                input.hasFocus() && i == active -> 2f to R.color.nau_chinh
+                i < text.length -> 1f to R.color.nau_chinh
+                else -> 1f to R.color.vien_mac_dinh
             }
             tv.background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 12 * d
-                setColor(ContextCompat.getColor(context, R.color.surface))
+                setColor(ContextCompat.getColor(context, R.color.be_mat))
                 setStroke((strokeDp * d).toInt(), ContextCompat.getColor(context, colorRes))
             }
         }

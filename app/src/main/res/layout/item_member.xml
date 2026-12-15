@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/nen_the"
     android:gravity="center_vertical"
     android:minHeight="68dp"
     android:orientation="horizontal"
@@ -28,7 +28,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/be_vietnam_pro_bold"
             android:maxLines="1"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/chu_chinh"
             android:textSize="15sp" />
 
         <LinearLayout
@@ -40,7 +40,7 @@
 
             <TextView
                 android:id="@+id/tvRole"
-                style="@style/Widget.GiaPha.Badge"
+                style="@style/Widget.GiaPha.NhanTrangThai"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
 
@@ -53,7 +53,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:maxLines="1"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/chu_phu"
                 android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
@@ -61,7 +61,7 @@
 
     <TextView
         android:id="@+id/tvBlocked"
-        style="@style/Widget.GiaPha.Badge"
+        style="@style/Widget.GiaPha.NhanTrangThai"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -69,7 +69,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnAssign"
-        style="@style/Widget.GiaPha.Button.Outlined"
+        style="@style/Widget.GiaPha.NutVien"
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_marginStart="8dp"
@@ -91,6 +91,6 @@
         android:layout_height="20dp"
         android:layout_marginStart="8dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_chevron_right"
+        android:src="@drawable/bieutuong_mui_ten_phai"
         android:visibility="gone" />
 </LinearLayout>

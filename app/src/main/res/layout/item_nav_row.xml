@@ -11,7 +11,8 @@
     <FrameLayout
         android:layout_width="36dp"
         android:layout_height="36dp"
-        android:background="@drawable/bg_circle_peach">
+        android:background="@drawable/nen_hinh_tron"
+        android:backgroundTint="@color/dao_nhat">
 
         <ImageView
             android:id="@+id/ivNavIcon"
@@ -28,12 +29,12 @@
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:fontFamily="@font/be_vietnam_pro_semibold"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/chu_chinh"
         android:textSize="14sp" />
 
     <ImageView
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_chevron_right" />
+        android:src="@drawable/bieutuong_mui_ten_phai" />
 </LinearLayout>

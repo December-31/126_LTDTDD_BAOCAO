@@ -8,24 +8,26 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
 import com.example.giapha.R
 import com.example.giapha.data.FormO
 import com.example.giapha.data.Kq
 import com.example.giapha.data.soGiayToHopLe
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.databinding.ActivityPersonFormBinding
 import com.example.giapha.model.GioiTinh
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.setTextAction
-import com.example.giapha.ui.common.setup
-import com.google.android.material.snackbar.Snackbar
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.datChuHanhDong
+import com.example.giapha.ui.common.datTieuDe
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import android.graphics.Color
 import android.widget.LinearLayout
 import com.example.giapha.data.QuanHeMoi
 import com.example.giapha.databinding.ViewPersonPickerBinding
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.datNgay
+import com.example.giapha.ui.common.baoLoi
+import kotlinx.coroutines.launch
 
 /**
  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
@@ -42,8 +44,7 @@ class PersonFormActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityPersonFormBinding
     private lateinit var btnSave: TextView
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
 
     private var idKhongGian = 0
     private var idO = 0
@@ -60,15 +61,17 @@ class PersonFormActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
-        if (!cheDoSua && repo.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) {
-            finish(); return
-        }
 
         b = ActivityPersonFormBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, if (cheDoSua) "Sửa thông tin" else "Thêm thành viên")
-        btnSave = b.appBar.setTextAction(this, "Lưu") { luu() }
-        b.scroll.applyBottomInsetPadding()
+        if (!cheDoSua) {
+            lifecycleScope.launch {
+                if (kho.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) finish()
+            }
+        }
+        b.appBar.datTieuDe(this, if (cheDoSua) "Sửa thông tin" else "Thêm thành viên")
+        btnSave = b.appBar.datChuHanhDong(this, "Lưu") { luu() }
+        b.scroll.lotLeDay()
 
         // Giới tính: không bắt buộc, bấm lại để bỏ chọn
         b.segGender.allowDeselect = true
@@ -78,13 +81,13 @@ class PersonFormActivity : AppCompatActivity() {
         // Công tắc "Còn sống": màu xanh vừa khi bật
         b.swAlive.trackTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(getColor(R.color.green_mid), getColor(R.color.border_default))
+            intArrayOf(getColor(R.color.xanh_vua), getColor(R.color.vien_mac_dinh))
         )
         b.swAlive.setOnCheckedChangeListener { _, conSong ->
             b.groupDeath.visibility = if (conSong) View.GONE else View.VISIBLE
             if (conSong) {
                 ngayMat = null
-                hienNgay(b.tvDeath, null, "Chọn ngày mất")
+                b.tvDeath.datNgay(null, "Chọn ngày mất")
                 hienLoiNgayMat(false)
             }
         }
@@ -97,6 +100,7 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.setOnFocusChangeListener { _, coFocus ->
             if (!coFocus) hienLoiTen(b.etName.text.isBlank())
         }
+
         // CCCD/CMND: để trống, 9 hoặc 12 số. Đang gõ thì tắt lỗi khi đã hợp lệ; rời ô mà sai thì báo.
         b.etCccd.doAfterTextChanged {
             if (soGiayToHopLe(it?.toString())) hienLoiCccd(false)
@@ -108,13 +112,13 @@ class PersonFormActivity : AppCompatActivity() {
         b.fieldBirth.setOnClickListener {
             chonNgay(ngaySinh, null) { d ->
                 ngaySinh = d
-                hienNgay(b.tvBirth, d, "Chọn ngày sinh")
+                b.tvBirth.datNgay(d, "Chọn ngày sinh")
             }
         }
         b.fieldDeath.setOnClickListener {
             chonNgay(ngayMat, ngaySinh) { d ->
                 ngayMat = d
-                hienNgay(b.tvDeath, d, "Chọn ngày mất")
+                b.tvDeath.datNgay(d, "Chọn ngày mất")
                 hienLoiNgayMat(false)
             }
         }
@@ -134,7 +138,11 @@ class PersonFormActivity : AppCompatActivity() {
 
     /** Chế độ Sửa: đổ dữ liệu có sẵn vào form. */
     private fun nap() {
-        when (val r = repo.chiTietO(idO)) {
+        lifecycleScope.launch { napTuKho() }
+    }
+
+    private suspend fun napTuKho() {
+        when (val r = kho.chiTietO(idO)) {
             is Kq.Loi -> {
                 Toast.makeText(this, r.thongBao, Toast.LENGTH_LONG).show()
                 finish()
@@ -148,12 +156,12 @@ class PersonFormActivity : AppCompatActivity() {
                 gioiTinh = o.gioiTinh
                 b.segGender.chon(o.gioiTinh?.let { GioiTinh.entries.indexOf(it) } ?: -1)
                 ngaySinh = o.ngaySinh
-                hienNgay(b.tvBirth, ngaySinh, "Chọn ngày sinh")
+                b.tvBirth.datNgay(ngaySinh, "Chọn ngày sinh")
                 b.etHometown.setText(o.queQuan ?: "")
                 b.etCccd.setText(o.cccd ?: "")
                 b.swAlive.isChecked = o.conSong
                 ngayMat = o.ngayMat
-                hienNgay(b.tvDeath, ngayMat, "Chọn ngày mất")
+                b.tvDeath.datNgay(ngayMat, "Chọn ngày mất")
             }
         }
     }
@@ -195,22 +203,29 @@ class PersonFormActivity : AppCompatActivity() {
             ngayMat = if (conSong) null else ngayMat
         )
         val idTkGan = intent.getIntExtra(EXTRA_ID_TAI_KHOAN_GAN, 0)
-        val ketQua = when {
-            cheDoSua -> repo.suaO(idO, f)
-            idTkGan != 0 -> repo.themOVaGan(idKhongGian, f, quanHe, idTkGan)
-            else -> repo.themO(idKhongGian, f, quanHe)
-        }
-        when (val r = ketQua) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-            is Kq.Ok -> {
-                val tb = when {
-                    cheDoSua -> "Đã lưu thay đổi"
-                    idTkGan != 0 -> "Đã thêm thành viên và gán Ô"
-                    else -> "Đã thêm thành viên"
+        btnSave.isEnabled = false                     // chống bấm đúp trong lúc chờ
+        btnSave.alpha = 0.5f
+        lifecycleScope.launch {
+            val ketQua = when {
+                cheDoSua -> kho.suaO(idO, f)
+                idTkGan != 0 -> kho.themOVaGan(idKhongGian, f, quanHe, idTkGan)
+                else -> kho.themO(idKhongGian, f, quanHe)
+            }
+            when (val r = ketQua) {
+                is Kq.Loi -> {
+                    capNhatNutLuu()
+                    b.root.baoLoi(r.thongBao)
                 }
-                Toast.makeText(this, tb, Toast.LENGTH_SHORT).show()
-                setResult(RESULT_OK)
-                finish()
+                is Kq.Ok -> {
+                    val tb = when {
+                        cheDoSua -> "Đã lưu thay đổi"
+                        idTkGan != 0 -> "Đã thêm thành viên và gán Ô"
+                        else -> "Đã thêm thành viên"
+                    }
+                    Toast.makeText(this@PersonFormActivity, tb, Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_OK)
+                    finish()
+                }
             }
         }
     }
@@ -227,23 +242,15 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.isActivated = co
         b.tvNameError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiCccd(co: Boolean) {
         b.etCccd.isActivated = co
         b.tvCccdError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiNgayMat(co: Boolean) {
         b.fieldDeath.isActivated = co
         b.tvDeathError.visibility = if (co) View.VISIBLE else View.GONE
-    }
-
-    private fun hienNgay(tv: TextView, d: LocalDate?, goiY: String) {
-        if (d == null) {
-            tv.text = goiY
-            tv.setTextColor(getColor(R.color.text_hint))
-        } else {
-            tv.text = d.format(fmt)
-            tv.setTextColor(getColor(R.color.text_primary))
-        }
     }
 
     /** Không cho chọn ngày ở tương lai; toiThieu (ngày sinh) chặn ngày mất sớm hơn ngày sinh. */
@@ -261,9 +268,9 @@ class PersonFormActivity : AppCompatActivity() {
         listOf(b.btnRelCon to 1, b.btnRelSpouse to 2, b.btnRelNone to 3).forEach { (btn, i) ->
             val bat = i == che
             btn.backgroundTintList = ColorStateList.valueOf(
-                if (bat) getColor(R.color.brown_primary) else Color.TRANSPARENT
+                if (bat) getColor(R.color.nau_chinh) else Color.TRANSPARENT
             )
-            btn.setTextColor(getColor(if (bat) R.color.white else R.color.brown_primary))
+            btn.setTextColor(getColor(if (bat) R.color.trang else R.color.nau_chinh))
         }
 
         if (che == 1 || che == 2) {
@@ -295,15 +302,11 @@ class PersonFormActivity : AppCompatActivity() {
             b = pb,
             cheDoCon = cheDoCon,
             goiY = goiY,
-            timKiem = { q ->
-                when (val r = repo.timO(idKhongGian, q)) {
-                    is Kq.Ok -> r.giaTri
-                    is Kq.Loi -> emptyList()
-                }
-            },
+            scope = lifecycleScope,
+            timKiem = { q -> kho.timO(idKhongGian, q) },
             loaiTru = loaiTru,
             chonNgay = { hienTai, khiChon -> chonNgay(hienTai, null, khiChon) },
             khiDoi = { capNhatNutThem() }
         )
     }
-}
+}

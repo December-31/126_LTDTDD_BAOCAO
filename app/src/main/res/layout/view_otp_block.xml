@@ -9,31 +9,36 @@
         android:id="@+id/tvOtpInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        android:textColor="@color/text_secondary"
+        android:fontFamily="@font/be_vietnam_pro"
+        android:gravity="center"
+        android:textColor="@color/chu_phu"
         android:textSize="14sp" />
 
     <com.example.giapha.ui.common.OtpView
         android:id="@+id/otp"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginTop="16dp" />
 
     <TextView
         android:id="@+id/tvOtpError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textColor="@color/danger"
-        android:textSize="12sp"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/be_vietnam_pro"
+        android:gravity="center"
+        android:textColor="@color/do_nguy_hiem"
+        android:textSize="13sp"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/tvResend"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="4dp"
-        android:textColor="@color/brown_primary"
+        android:layout_marginTop="4dp"
+        android:background="?attr/selectableItemBackground"
+        android:fontFamily="@font/be_vietnam_pro_semibold"
+        android:gravity="center"
+        android:minHeight="48dp"
         android:textSize="14sp" />
-
 </LinearLayout>

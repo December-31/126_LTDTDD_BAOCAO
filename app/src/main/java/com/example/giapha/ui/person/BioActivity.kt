@@ -3,21 +3,25 @@ package com.example.giapha.ui.person
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.core.widget.doAfterTextChanged
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.DichVu
 import com.example.giapha.data.TieuSuVaBinhLuan
 import com.example.giapha.databinding.ActivityBioBinding
 import com.example.giapha.databinding.ItemCommentBinding
 import com.example.giapha.model.VaiTro
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
 import com.example.giapha.ui.common.tuongDoi
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
 import com.google.android.material.snackbar.Snackbar
-import java.time.format.DateTimeFormatter
 
 /**
  * GD-09a — Tiểu sử và bình luận của một Ô.
@@ -32,8 +36,8 @@ class BioActivity : AppCompatActivity() {
     }
 
     private lateinit var b: ActivityBioBinding
-    private val repo get() = Services.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val kho get() = DichVu.kho
+    private var jobTai: Job? = null
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -45,8 +49,8 @@ class BioActivity : AppCompatActivity() {
         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
         idO = intent.getIntExtra(EXTRA_ID_O, 0)
 
-        b.appBar.setup(this, "Tiểu sử")
-        b.inputBar.applyBottomInsetPadding()   // chừa chỗ cho thanh điều hướng và bàn phím
+        b.appBar.datTieuDe(this, "Tiểu sử")
+        b.inputBar.lotLeDay()   // chừa chỗ cho thanh điều hướng và bàn phím
 
         b.btnEdit.setOnClickListener { Routes.moSoanTieuSu(this, idKhongGian, idO) }
         b.btnWrite.setOnClickListener { Routes.moSoanTieuSu(this, idKhongGian, idO) }
@@ -60,16 +64,22 @@ class BioActivity : AppCompatActivity() {
         tai()
     }
 
-    private fun tai() {
+    /** Trả về Job để nơi gọi chờ được (join) trước khi cuộn hoặc hiện thông báo. */
+    private fun tai(): Job {
         if (!daCoDuLieu) b.stateView.showLoading()
-        when (val r = repo.tieuSuVaBinhLuan(idO)) {
-            is Kq.Loi -> {
-                daCoDuLieu = false
-                b.inputBar.visibility = View.GONE
-                b.stateView.showError(r.thongBao) { tai() }
+        jobTai?.cancel()
+        val job = lifecycleScope.launch {
+            when (val r = kho.tieuSuVaBinhLuan(idO)) {
+                is Kq.Loi -> {
+                    daCoDuLieu = false
+                    b.inputBar.visibility = View.GONE
+                    b.stateView.showError(r.thongBao) { tai() }
+                }
+                is Kq.Ok -> hien(r.giaTri)
             }
-            is Kq.Ok -> hien(r.giaTri)
         }
+        jobTai = job
+        return job
     }
 
     // ------------------------------------------------------------------ hiển thị
@@ -91,7 +101,7 @@ class BioActivity : AppCompatActivity() {
         b.btnWrite.visibility = if (quanTri) View.VISIBLE else View.GONE
         if (ts != null) {
             b.tvBio.text = ts.noiDung
-            b.tvAuthor.text = "Viết bởi ${ts.tenNguoiViet} — ${ts.ngayCapNhat.format(fmt)}"
+            b.tvAuthor.text = "Viết bởi ${ts.tenNguoiViet} — ${ts.ngayCapNhat.dinhDangNgay()}"
         }
 
         // Khối bình luận
@@ -100,7 +110,7 @@ class BioActivity : AppCompatActivity() {
         b.listComments.removeAllViews()
         for (c in d.binhLuan) {
             val row = ItemCommentBinding.inflate(layoutInflater, b.listComments, false)
-            row.tvAvatar.text = initialOf(c.tenNguoi)
+            row.tvAvatar.text = chuCaiDau(c.tenNguoi)
             row.tvName.text = c.tenNguoi
             row.tvContent.text = c.noiDung
             row.tvTime.text = c.thoiGian.tuongDoi()
@@ -125,32 +135,35 @@ class BioActivity : AppCompatActivity() {
         if (nd.isEmpty()) return
         b.btnSend.isEnabled = false          // tránh bấm hai lần khi đang gửi
         b.btnSend.alpha = 0.4f
-        when (val r = repo.themBinhLuan(idO, nd)) {
-            is Kq.Loi -> {
-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-                capNhatNutGui()
-            }
-            is Kq.Ok -> {
-                b.etComment.text?.clear()
-                tai()
-                // Bình luận mới nằm đầu danh sách: cuộn tới tiêu đề "Bình luận"
-                b.scroll.post { b.scroll.smoothScrollTo(0, b.tvCommentHead.top) }
+        lifecycleScope.launch {
+            when (val r = kho.themBinhLuan(idO, nd)) {
+                is Kq.Loi -> {
+                    b.root.baoLoi(r.thongBao)
+                    capNhatNutGui()
+                }
+                is Kq.Ok -> {
+                    b.etComment.text?.clear()
+                    tai().join()         // chờ danh sách nạp xong rồi mới cuộn
+                    b.scroll.post { b.scroll.smoothScrollTo(0, b.tvCommentHead.top) }
+                }
             }
         }
     }
 
     private fun hoiXoa(idBinhLuan: Int) {
-        showConfirmDialog(
+        hienHopXacNhan(
             title = "Xóa bình luận này?",
             message = "",
             confirmText = "Xóa",
             showIcon = false
         ) {
-            when (val r = repo.xoaBinhLuan(idBinhLuan)) {
-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
-                is Kq.Ok -> {
-                    tai()
-                    Snackbar.make(b.root, "Đã xóa bình luận", Snackbar.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                when (val r = kho.xoaBinhLuan(idBinhLuan)) {
+                    is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                    is Kq.Ok -> {
+                        tai()
+                        Snackbar.make(b.root, "Đã xóa bình luận", Snackbar.LENGTH_SHORT).show()
+                    }
                 }
             }
         }

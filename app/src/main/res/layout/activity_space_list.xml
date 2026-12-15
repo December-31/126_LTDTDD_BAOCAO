@@ -4,47 +4,55 @@
     android:id="@+id/drawer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen">
+    android:background="@color/nen_man_hinh">
 
-    <!-- Main Content -->
-    <LinearLayout
+    <!-- Nội dung chính -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/bg_screen"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <include
-            android:id="@+id/appBar"
-            layout="@layout/view_app_bar" />
-
-        <EditText
-            android:id="@+id/etSearch"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_margin="16dp"
-            android:background="@drawable/bg_input"
-            android:hint="Tìm kiếm không gian"
-            android:inputType="text"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_hint" />
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            <include
+                android:id="@+id/appBar"
+                layout="@layout/view_app_bar" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvSpaces"
+            <EditText
+                android:id="@+id/etSearch"
+                style="@style/Widget.GiaPha.ONhapLieu"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="48dp"
+                android:layout_margin="16dp"
+                android:drawableStart="@drawable/bieutuong_tim_kiem"
+                android:drawablePadding="12dp"
+                android:hint="Tìm theo tên không gian..."
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text" />
 
-            <com.example.giapha.ui.common.StateView
-                android:id="@+id/stateView"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-        </FrameLayout>
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSpaces"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="112dp" />
+
+                <com.example.giapha.ui.common.TrangThaiView
+                    android:id="@+id/stateView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+        </LinearLayout>
 
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fab"
@@ -54,40 +62,42 @@
             android:layout_margin="16dp"
             android:fontFamily="@font/be_vietnam_pro_semibold"
             android:text="Tạo Không gian mới"
-            android:textColor="@color/white"
-            app:backgroundTint="@color/brown_primary"
-            app:icon="@drawable/ic_add"
-            app:iconTint="@color/white" />
+            android:textColor="@color/trang"
+            app:backgroundTint="@color/nau_chinh"
+            app:icon="@drawable/bieutuong_them"
+            app:iconTint="@color/trang" />
+    </FrameLayout>
 
-    </LinearLayout>
-
-    <!-- Navigation Drawer Panel -->
+    <!-- Sidebar -->
     <LinearLayout
         android:id="@+id/drawerPanel"
-        android:layout_width="280dp"
+        android:layout_width="300dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="@color/white"
+        android:background="@color/be_mat"
+        android:clickable="true"
+        android:focusable="true"
         android:orientation="vertical">
 
         <LinearLayout
             android:id="@+id/headerProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/brown_primary"
+            android:background="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:padding="20dp">
 
             <TextView
                 android:id="@+id/tvAvatar"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_circle_peach"
+                android:background="@drawable/nen_hinh_tron"
+                android:backgroundTint="@color/xanh_nhat"
                 android:fontFamily="@font/be_vietnam_pro_bold"
                 android:gravity="center"
-                android:textColor="@color/brown_primary"
-                android:textSize="18sp" />
+                android:textColor="@color/chu_chinh"
+                android:textSize="20sp" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -100,8 +110,10 @@
                     android:id="@+id/tvAccountName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
                     android:fontFamily="@font/be_vietnam_pro_bold"
-                    android:textColor="@color/white"
+                    android:maxLines="1"
+                    android:textColor="@color/chu_chinh"
                     android:textSize="16sp" />
 
                 <TextView
@@ -109,56 +121,55 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/be_vietnam_pro"
-                    android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:textColor="@color/chu_phu"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/vien_mac_dinh" />
+
         <TextView
             android:id="@+id/itemSpaces"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
-            android:text="Không gian của tôi"
-            android:textColor="@color/text_primary" />
+            style="@style/Widget.GiaPha.MucMenuBen"
+            android:background="@color/dao_nhat"
+            android:text="Xem không gian" />
 
         <TextView
             android:id="@+id/itemFilter"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
-            android:text="Lọc không gian"
-            android:textColor="@color/text_primary" />
+            style="@style/Widget.GiaPha.MucMenuBen"
+            android:background="?attr/selectableItemBackground"
+            android:text="Bộ lọc" />
 
         <TextView
             android:id="@+id/itemTrash"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
-            android:text="Thùng rác"
-            android:textColor="@color/text_primary" />
+            style="@style/Widget.GiaPha.MucMenuBen"
+            android:background="?attr/selectableItemBackground"
+            android:text="Thùng rác" />
 
         <TextView
             android:id="@+id/itemJoinCode"
+            style="@style/Widget.GiaPha.MucMenuBen"
+            android:background="?attr/selectableItemBackground"
+            android:text="Nhập mã lời mời" />
+
+        <Space
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
-            android:text="Nhập mã lời mời"
-            android:textColor="@color/text_primary" />
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/vien_mac_dinh" />
 
         <TextView
             android:id="@+id/itemLogout"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:paddingStart="16dp"
+            style="@style/Widget.GiaPha.MucMenuBen"
+            android:background="?attr/selectableItemBackground"
             android:text="Đăng xuất"
-            android:textColor="@color/danger" />
-
+            android:textColor="@color/do_nguy_hiem" />
     </LinearLayout>
-
 </androidx.drawerlayout.widget.DrawerLayout>

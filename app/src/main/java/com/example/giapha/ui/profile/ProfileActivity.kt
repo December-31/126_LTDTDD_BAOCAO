@@ -8,66 +8,79 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
+import com.example.giapha.data.DichVu
 import com.example.giapha.data.Kq
-import com.example.giapha.data.Services
+import com.example.giapha.data.LoiApp
 import com.example.giapha.databinding.ActivityProfileBinding
 import com.example.giapha.model.TaiKhoan
 import com.example.giapha.ui.Routes
-import com.example.giapha.ui.common.applyBottomInsetPadding
-import com.example.giapha.ui.common.initialOf
-import com.example.giapha.ui.common.setup
-import com.example.giapha.ui.common.showConfirmDialog
+import com.example.giapha.ui.common.lotLeDay
+import com.example.giapha.ui.common.chuCaiDau
+import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienHopXacNhan
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.dinhDangNgayGio
 import com.google.android.material.snackbar.Snackbar
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
 /** GD-04 — Hồ sơ cá nhân: sửa Tên hiển thị và Email; SĐT chỉ đọc. */
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityProfileBinding
-    private val repo get() = Services.repository
+    private val kho get() = DichVu.kho
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         b = ActivityProfileBinding.inflate(layoutInflater)
         setContentView(b.root)
-        b.appBar.setup(this, "Hồ sơ cá nhân")
-        b.scroll.applyBottomInsetPadding()
+        b.appBar.datTieuDe(this, "Hồ sơ cá nhân")
+        b.scroll.lotLeDay()
 
-        val tk = repo.taiKhoanHienTai() ?: return Routes.dangXuat(this)
+        val tk = kho.taiKhoanHienTai() ?: return Routes.dangXuat(this)
         bind(tk)
 
         b.etName.doAfterTextChanged { setError(b.etName, b.tvNameError, null) }
         b.etEmail.doAfterTextChanged { setError(b.etEmail, b.tvEmailError, null) }
         b.btnSave.setOnClickListener { save() }
         b.btnLogout.setOnClickListener {
-            showConfirmDialog(
+            hienHopXacNhan(
                 "Đăng xuất?", "Bạn sẽ cần đăng nhập lại bằng mã OTP.", "Đăng xuất", destructive = false
             ) { Routes.dangXuat(this) }
         }
     }
 
     private fun bind(tk: TaiKhoan) {
-        b.tvAvatar.text = initialOf(tk.tenHienThi)
+        b.tvAvatar.text = chuCaiDau(tk.tenHienThi)
         b.etName.setText(tk.tenHienThi)
         b.etEmail.setText(tk.email.orEmpty())
         // "0912345678" -> "+84 912 345 678"
         b.tvPhone.text = "+84 " + tk.sdt.drop(1).chunked(3).joinToString(" ")
-        b.tvCreated.text = tk.ngayTao.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        b.tvCreated.text = tk.ngayTao.dinhDangNgay()
         b.tvLastLogin.text =
-            tk.lanDangNhapCuoi?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm")) ?: "—"
+            tk.lanDangNhapCuoi?.dinhDangNgayGio() ?: "—"
     }
 
     private fun save() {
         val name = b.etName.text.toString()
-        when (val r = repo.capNhatHoSo(name, b.etEmail.text.toString())) {
-            is Kq.Loi ->
-                if (name.isBlank()) setError(b.etName, b.tvNameError, r.thongBao)
-                else setError(b.etEmail, b.tvEmailError, r.thongBao)
-            is Kq.Ok -> {
-                bind(r.giaTri)
-                currentFocus?.clearFocus()
-                WindowCompat.getInsetsController(window, b.root).hide(WindowInsetsCompat.Type.ime())
-                Snackbar.make(b.root, "Đã cập nhật", Snackbar.LENGTH_SHORT).show()
+        val email = b.etEmail.text.toString()
+        b.btnSave.isEnabled = false                       // chống bấm đúp trong lúc chờ
+        lifecycleScope.launch {
+            val r = kho.capNhatHoSo(name, email)
+            b.btnSave.isEnabled = true
+            when (r) {
+                is Kq.Loi -> when {
+                    r.loi != LoiApp.DU_LIEU_KHONG_HOP_LE -> b.root.baoLoi(r.thongBao)
+                    name.isBlank() -> setError(b.etName, b.tvNameError, r.thongBao)
+                    else -> setError(b.etEmail, b.tvEmailError, r.thongBao)
+                }
+                is Kq.Ok -> {
+                    bind(r.giaTri)
+                    currentFocus?.clearFocus()
+                    WindowCompat.getInsetsController(window, b.root).hide(WindowInsetsCompat.Type.ime())
+                    Snackbar.make(b.root, "Đã cập nhật", Snackbar.LENGTH_SHORT).show()
+                }
             }
         }
     }

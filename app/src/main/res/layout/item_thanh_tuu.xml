@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/nen_the"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -18,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="@font/be_vietnam_pro_bold"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/chu_chinh"
             android:textSize="16sp" />
 
         <!-- Chỉ Admin/Quản lý thấy -->
@@ -38,7 +39,8 @@
                 android:contentDescription="Sửa thành tựu"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_edit_brown" />
+                android:src="@drawable/bieutuong_sua"
+                app:tint="@color/chu_chinh" />
 
             <ImageButton
                 android:id="@+id/btnDelete"
@@ -48,7 +50,8 @@
                 android:contentDescription="Xóa thành tựu"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_trash" />
+                android:src="@drawable/bieutuong_xoa"
+                app:tint="@color/do_nguy_hiem" />
         </LinearLayout>
     </LinearLayout>
 
@@ -57,13 +60,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:background="@drawable/bg_pill_year"
+        android:background="@drawable/nen_nhan_nam"
         android:fontFamily="@font/be_vietnam_pro_semibold"
         android:paddingStart="10dp"
         android:paddingTop="2dp"
         android:paddingEnd="10dp"
         android:paddingBottom="2dp"
-        android:textColor="@color/green_dark"
+        android:textColor="@color/xanh_dam"
         android:textSize="12sp" />
 
     <TextView
@@ -75,7 +78,7 @@
         android:fontFamily="@font/be_vietnam_pro"
         android:lineSpacingMultiplier="1.15"
         android:maxLines="2"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/chu_phu"
         android:textSize="14sp" />
 
     <TextView
@@ -88,7 +91,7 @@
         android:paddingTop="2dp"
         android:paddingBottom="2dp"
         android:text="Xem thêm"
-        android:textColor="@color/brown_primary"
+        android:textColor="@color/nau_chinh"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

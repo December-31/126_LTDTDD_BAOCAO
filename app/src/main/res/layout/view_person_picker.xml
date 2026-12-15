@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:addStatesFromChildren="true"
-        android:background="@drawable/bg_input"
+        android:background="@drawable/vien_o_nhap"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -20,7 +20,7 @@
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_search" />
+            android:src="@drawable/bieutuong_tim_kiem" />
 
         <EditText
             android:id="@+id/etSearch"
@@ -35,10 +35,11 @@
             android:inputType="textPersonName|textCapWords"
             android:maxLength="100"
             android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_hint"
+            android:textColor="@color/chu_chinh"
+            android:textColorHint="@color/chu_goi_y"
             android:textSize="16sp" />
     </LinearLayout>
+
     <!-- Sau khi chọn: chỉ còn đúng một dòng người đã chọn + nút "Đổi người" -->
     <LinearLayout
         android:id="@+id/selectedBox"
@@ -63,7 +64,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="4dp"
             android:text="Đổi người"
-            android:textColor="@color/brown_primary"
+            android:textColor="@color/nau_chinh"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -74,7 +75,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="@font/be_vietnam_pro"
         android:text="Vui lòng chọn ít nhất 1 người trong tìm kiếm"
-        android:textColor="@color/danger"
+        android:textColor="@color/do_nguy_hiem"
         android:textSize="12sp"
         android:visibility="gone" />
 
@@ -100,8 +101,8 @@
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_search"
-            android:tint="@color/brown_primary" />
+            android:src="@drawable/bieutuong_tim_kiem"
+            android:tint="@color/nau_chinh" />
 
         <TextView
             android:layout_width="match_parent"
@@ -110,7 +111,7 @@
             android:fontFamily="@font/be_vietnam_pro"
             android:gravity="center"
             android:text="Không tìm thấy — người này có thể chưa được thêm vào cây, hãy tạo riêng trước"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/chu_chinh"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -123,20 +124,20 @@
         android:visibility="gone">
 
         <TextView
-            style="@style/Widget.GiaPha.FieldLabel"
+            style="@style/Widget.GiaPha.NhanTruong"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Loại quan hệ" />
 
-        <com.example.giapha.ui.common.SegmentedControl
+        <com.example.giapha.ui.common.ThanhChuyenMucView
             android:id="@+id/segType"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp" />
 
         <TextView
-            style="@style/Widget.GiaPha.FieldLabel"
+            style="@style/Widget.GiaPha.NhanTruong"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -147,7 +148,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -162,14 +163,14 @@
                 android:layout_weight="1"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="Chọn ngày (tùy chọn)"
-                android:textColor="@color/text_hint"
+                android:textColor="@color/chu_goi_y"
                 android:textSize="16sp" />
 
             <ImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar" />
+                android:src="@drawable/bieutuong_lich" />
         </LinearLayout>
     </LinearLayout>
 
@@ -182,7 +183,7 @@
         android:visibility="gone">
 
         <TextView
-            style="@style/Widget.GiaPha.FieldLabel"
+            style="@style/Widget.GiaPha.NhanTruong"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -193,7 +194,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -208,18 +209,18 @@
                 android:layout_weight="1"
                 android:fontFamily="@font/be_vietnam_pro"
                 android:text="Chọn ngày (tùy chọn)"
-                android:textColor="@color/text_hint"
+                android:textColor="@color/chu_goi_y"
                 android:textSize="16sp" />
 
             <ImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar" />
+                android:src="@drawable/bieutuong_lich" />
         </LinearLayout>
 
         <TextView
-            style="@style/Widget.GiaPha.FieldLabel"
+            style="@style/Widget.GiaPha.NhanTruong"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -227,7 +228,7 @@
 
         <EditText
             android:id="@+id/etOrder"
-            style="@style/Widget.GiaPha.Input"
+            style="@style/Widget.GiaPha.ONhapLieu"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp"

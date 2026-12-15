@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog"
+    android:background="@drawable/nen_hop_thoai"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp">
@@ -11,7 +11,8 @@
         android:id="@+id/iconWrap"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:background="@drawable/bg_circle_peach">
+        android:background="@drawable/nen_hinh_tron"
+        android:backgroundTint="@color/dao_nhat">
 
         <ImageView
             android:id="@+id/ivIcon"
@@ -19,7 +20,7 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_warning" />
+            android:src="@drawable/bieutuong_canh_bao" />
     </FrameLayout>
 
     <TextView
@@ -29,7 +30,7 @@
         android:layout_marginTop="16dp"
         android:fontFamily="@font/be_vietnam_pro_bold"
         android:gravity="center"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/chu_chinh"
         android:textSize="18sp" />
 
     <TextView
@@ -40,7 +41,7 @@
         android:fontFamily="@font/be_vietnam_pro"
         android:gravity="center"
         android:lineSpacingMultiplier="1.15"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/chu_phu"
         android:textSize="14sp" />
 
     <LinearLayout
@@ -51,7 +52,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancel"
-            style="@style/Widget.GiaPha.Button.Outlined"
+            style="@style/Widget.GiaPha.NutVien"
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_marginEnd="6dp"
@@ -59,7 +60,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConfirm"
-            style="@style/Widget.GiaPha.Button.Danger"
+            style="@style/Widget.GiaPha.NutNguyHiem"
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_marginStart="6dp"

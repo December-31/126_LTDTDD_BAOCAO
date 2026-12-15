@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_screen"
+    android:background="@color/nen_man_hinh"
     android:orientation="vertical">
 
     <include
@@ -31,19 +31,19 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical"
                     android:padding="16dp">
 
                     <TextView
-                        style="@style/Widget.GiaPha.FieldLabel"
+                        style="@style/Widget.GiaPha.NhanTruong"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Tên Không gian" />
 
                     <EditText
                         android:id="@+id/etName"
-                        style="@style/Widget.GiaPha.Input"
+                        style="@style/Widget.GiaPha.ONhapLieu"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="6dp"
@@ -58,13 +58,13 @@
                         android:layout_marginTop="4dp"
                         android:fontFamily="@font/be_vietnam_pro"
                         android:text="Vui lòng nhập tên Không gian"
-                        android:textColor="@color/danger"
+                        android:textColor="@color/do_nguy_hiem"
                         android:textSize="12sp"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSave"
-                        style="@style/Widget.GiaPha.Button.Primary"
+                        style="@style/Widget.GiaPha.NutChinh"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
                         android:layout_gravity="end"
@@ -80,7 +80,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -94,8 +94,8 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_lock"
-                            android:tint="@color/text_primary" />
+                            android:src="@drawable/bieutuong_khoa"
+                            app:tint="@color/chu_chinh" />
 
                         <TextView
                             android:layout_width="0dp"
@@ -104,7 +104,7 @@
                             android:layout_weight="1"
                             android:fontFamily="@font/be_vietnam_pro_bold"
                             android:text="Chế độ riêng tư"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/chu_chinh"
                             android:textSize="16sp" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -120,7 +120,7 @@
                         android:fontFamily="@font/be_vietnam_pro"
                         android:lineSpacingMultiplier="1.1"
                         android:text="Khi bật, không ai tạo hoặc dùng được mã mời cho khách — kể cả mã đã tạo trước đó. Khách đang xem tạm sẽ bị ngắt truy cập ngay lập tức."
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/chu_phu"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -129,7 +129,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="32dp"
-                    android:background="@drawable/bg_danger_zone"
+                    android:background="@drawable/nen_khu_vuc_nguy_hiem"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -138,25 +138,25 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/be_vietnam_pro_semibold"
                         android:text="Khu vực nguy hiểm"
-                        android:textColor="@color/danger"
+                        android:textColor="@color/do_nguy_hiem"
                         android:textSize="14sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDelete"
-                        style="@style/Widget.GiaPha.Button.Danger"
+                        style="@style/Widget.GiaPha.NutNguyHiem"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="12dp"
                         android:minHeight="48dp"
                         android:text="Xóa Không gian"
-                        app:icon="@drawable/ic_trash_white"
+                        app:icon="@drawable/bieutuong_xoa"
                         app:iconGravity="textStart"
-                        app:iconTint="@null" />
+                        app:iconTint="@color/trang" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
-        <com.example.giapha.ui.common.StateView
+        <com.example.giapha.ui.common.TrangThaiView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
