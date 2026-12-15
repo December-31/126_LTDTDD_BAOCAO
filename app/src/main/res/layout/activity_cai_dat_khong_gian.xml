@@ -31,7 +31,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -80,7 +80,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -94,7 +94,7 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_lock"
+                            android:src="@drawable/bieutuong_khoa"
                             app:tint="@color/chu_chinh" />
 
                         <TextView
@@ -129,7 +129,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="32dp"
-                    android:background="@drawable/bg_danger_zone"
+                    android:background="@drawable/nen_khu_vuc_nguy_hiem"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -149,7 +149,7 @@
                         android:layout_marginTop="12dp"
                         android:minHeight="48dp"
                         android:text="Xóa Không gian"
-                        app:icon="@drawable/ic_trash"
+                        app:icon="@drawable/bieutuong_xoa"
                         app:iconGravity="textStart"
                         app:iconTint="@color/trang" />
                 </LinearLayout>

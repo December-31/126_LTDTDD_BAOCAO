@@ -39,7 +39,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical">
 
                     <LinearLayout
@@ -68,7 +68,7 @@
                                 android:layout_height="56dp"
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
-                                android:src="@drawable/ic_empty_parents" />
+                                android:src="@drawable/bieutuong_trong_cha_me" />
                         </FrameLayout>
 
                         <TextView
@@ -104,7 +104,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_card"
+                    android:background="@drawable/nen_the"
                     android:orientation="vertical">
 
                     <LinearLayout
@@ -133,7 +133,7 @@
                                 android:layout_height="56dp"
                                 android:layout_gravity="center"
                                 android:importantForAccessibility="no"
-                                android:src="@drawable/ic_empty_child" />
+                                android:src="@drawable/bieutuong_trong_con" />
                         </FrameLayout>
 
                         <TextView

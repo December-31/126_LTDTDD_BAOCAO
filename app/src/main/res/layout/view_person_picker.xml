@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:addStatesFromChildren="true"
-        android:background="@drawable/bg_input"
+        android:background="@drawable/vien_o_nhap"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
@@ -20,7 +20,7 @@
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_search" />
+            android:src="@drawable/bieutuong_tim_kiem" />
 
         <EditText
             android:id="@+id/etSearch"
@@ -101,7 +101,7 @@
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_search"
+            android:src="@drawable/bieutuong_tim_kiem"
             android:tint="@color/nau_chinh" />
 
         <TextView
@@ -148,7 +148,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -170,7 +170,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar" />
+                android:src="@drawable/bieutuong_lich" />
         </LinearLayout>
     </LinearLayout>
 
@@ -194,7 +194,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
+            android:background="@drawable/vien_o_nhap"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
@@ -216,7 +216,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar" />
+                android:src="@drawable/bieutuong_lich" />
         </LinearLayout>
 
         <TextView

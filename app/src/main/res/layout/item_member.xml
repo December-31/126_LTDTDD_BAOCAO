@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/nen_the"
     android:gravity="center_vertical"
     android:minHeight="68dp"
     android:orientation="horizontal"
@@ -91,6 +91,6 @@
         android:layout_height="20dp"
         android:layout_marginStart="8dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_chevron_right"
+        android:src="@drawable/bieutuong_mui_ten_phai"
         android:visibility="gone" />
 </LinearLayout>
