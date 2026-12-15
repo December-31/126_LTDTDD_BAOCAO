@@ -1,0 +1,44 @@
+package com.example.giapha.data.supabase
+
+import com.example.giapha.data.ChiTietO
+import com.example.giapha.data.NguoiLienQuan
+import com.example.giapha.model.LoaiQuanHe
+import com.example.giapha.model.TrangThaiHonNhan
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class ChiTietODto(
+    val o: OThanhVienDto,
+    val toi: ThanVienDto,
+    @SerialName("cha_me") val chaMe: List<NguoiLienQuanDto> = emptyList(),
+    @SerialName("vo_chong") val voChong: List<NguoiLienQuanDto> = emptyList(),
+    val con: List<NguoiLienQuanDto> = emptyList(),
+    @SerialName("anh_dang_dung") val anhDangDung: AvatarDto? = null
+) {
+    fun thanhModel() = ChiTietO(
+        o = o.thanhModel(),
+        toi = toi.thanhModel(),
+        chaMe = chaMe.map { it.thanhModel { s -> LoaiQuanHe.fromDb(s).nhan } },
+        voChong = voChong.map { it.thanhModel { s -> TrangThaiHonNhan.fromDb(s).nhan } },
+        con = con.map { it.thanhModel { null } },
+        anhDangDung = anhDangDung?.thanhModel()
+    )
+}
+
+@Serializable
+internal data class NguoiLienQuanDto(
+    @SerialName("id_o") val idO: Int,
+    @SerialName("ho_ten") val hoTen: String,
+    @SerialName("con_song") val conSong: Boolean = true,
+    val nhan: String? = null,
+    val anh: AvatarDto? = null
+) {
+    fun thanhModel(doiNhan: (String) -> String?) = NguoiLienQuan(
+        idO = idO,
+        hoTen = hoTen,
+        nhan = nhan?.let(doiNhan),
+        conSong = conSong,
+        anh = anh?.thanhModel()
+    )
+}
