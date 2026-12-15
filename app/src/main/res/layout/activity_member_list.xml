@@ -65,6 +65,7 @@
                     android:contentDescription="Xóa nội dung tìm"
                     android:padding="6dp"
                     android:src="@drawable/ic_close"
+                    app:tint="@color/chu_goi_y"
                     android:visibility="gone" />
             </LinearLayout>
 
