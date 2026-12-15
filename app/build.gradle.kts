@@ -36,6 +36,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${docLocal("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${docLocal("supabase.publishableKey")}\"")
+        // Chọn kho dữ liệu: false (mặc định) = KhoFake, true = SupabaseKho. Đặt dung.supabase=true trong local.properties.
         buildConfigField("boolean", "DUNG_SUPABASE", (docLocal("dung.supabase") == "true").toString())
     }
 
@@ -56,6 +57,7 @@ android {
 dependencies {
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.auth)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation("androidx.viewpager2:viewpager2:1.1.0")
