@@ -37,7 +37,10 @@ class LoginActivity : AppCompatActivity() {
         otp.onChanged = { b.btnConfirm.isEnabled = otp.isFull }
         otp.onResend = {
             lifecycleScope.launch {
-                if (kho.guiMaDangNhap(phone).laOk) otp.show(dinhDangSdt(phone))
+                if (kho.guiMaDangNhap(phone).laOk) {
+                    otp.show(dinhDangSdt(phone))
+                    hienTinNhanOtp(phone, otp)
+                }
             }
         }
 
@@ -62,6 +65,7 @@ class LoginActivity : AppCompatActivity() {
                         b.btnConfirm.visibility = View.VISIBLE
                         b.btnConfirm.isEnabled = false
                         otp.show(dinhDangSdt(phone))
+                        hienTinNhanOtp(soDt, otp)
                     }
                 }
             }
@@ -82,6 +86,22 @@ class LoginActivity : AppCompatActivity() {
 
         b.tvGoRegister.setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
+        }
+
+        // Giữ đăng nhập: còn phiên (trong 7 ngày) thì vào thẳng, không hiện form. Chờ xong mới hiện để khỏi nháy.
+        b.root.visibility = View.INVISIBLE
+        lifecycleScope.launch {
+            when (val r = kho.khoiPhucPhien()) {
+                is Kq.Ok -> {
+                    val tk = r.giaTri
+                    if (tk != null) {
+                        Routes.sauDangNhap(this@LoginActivity, tk)
+                        return@launch
+                    }
+                }
+                is Kq.Loi -> showPhoneError(r.thongBao)    // khóa tài khoản hoặc mất mạng: báo ngay dưới ô số
+            }
+            b.root.visibility = View.VISIBLE
         }
     }
 
