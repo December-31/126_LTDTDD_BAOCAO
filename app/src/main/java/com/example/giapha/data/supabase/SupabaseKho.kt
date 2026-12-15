@@ -6,7 +6,7 @@ import java.time.LocalDate
 
 /**
  * Bản KhoDuLieu nói chuyện với Supabase (PostgreSQL). Từng nhóm được nối thật ở giai đoạn NK
- * (SQL, RLS, RPC rồi viết hàm ở đây). Đã nối: tài khoản, không gian, cây gia phả, chi tiết Ô. Nhóm chưa nối trả lỗi CHUA_HO_TRO.
+ * (SQL, RLS, RPC rồi viết hàm ở đây). Đã nối: tài khoản, không gian, cây gia phả, chi tiết Ô, thêm/sửa/tìm Ô. Nhóm chưa nối trả lỗi CHUA_HO_TRO.
  * Chọn dùng bản này bằng dung.supabase=true trong local.properties (mặc định false: dùng KhoFake).
  * Quyền thật nằm ở server (RLS, RPC), không dựa vào việc ẩn nút ở giao diện.
  */
@@ -22,6 +22,8 @@ class SupabaseKho : KhoDuLieu {
     private val cay by lazy { CaySupabase(Supabase.client) }
 
     private val chiTiet by lazy { ChiTietOSupabase(Supabase.client) }
+
+    private val oTv by lazy { OSupabase(Supabase.client) }
 
     private fun chuaHoTro(): Kq.Loi =
         Kq.Loi(LoiApp.CHUA_HO_TRO, "Chức năng này chưa nối với máy chủ")
@@ -45,9 +47,9 @@ class SupabaseKho : KhoDuLieu {
     override suspend fun datTruongToc(idO: Int, laTruongToc: Boolean): Kq<OThanhVien> = chiTiet.datTruongToc(idO, laTruongToc)
     override suspend fun xemTruocXoaO(idO: Int): Kq<TacDongXoa> = chuaHoTro()
     override suspend fun xoaO(idO: Int): Kq<Unit> = chuaHoTro()
-    override suspend fun themO(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?): Kq<OThanhVien> = chuaHoTro()
-    override suspend fun suaO(idO: Int, f: FormO): Kq<OThanhVien> = chuaHoTro()
-    override suspend fun timO(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
+    override suspend fun themO(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?): Kq<OThanhVien> = oTv.themO(idKhongGian, f, quanHe)
+    override suspend fun suaO(idO: Int, f: FormO): Kq<OThanhVien> = oTv.suaO(idO, f)
+    override suspend fun timO(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>> = oTv.timO(idKhongGian, tuKhoa)
     override suspend fun quanHeChaMeCua(idO: Int): Kq<QuanHeChaMeCuaO> = chuaHoTro()
     override suspend fun timUngVienChaMe(idO: Int, chieu: ChieuQuanHe, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
     override suspend fun themQuanHeChaMe(idO: Int, chieu: ChieuQuanHe, idNguoiKia: Int, loai: LoaiQuanHe, ngayXacLap: LocalDate?): Kq<Unit> = chuaHoTro()
