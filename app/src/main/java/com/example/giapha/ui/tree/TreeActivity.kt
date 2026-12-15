@@ -317,7 +317,7 @@ class TreeActivity : AppCompatActivity() {
         val sheet = BottomSheetDialog(this)
         val sb = SheetQuanHeAnBinding.inflate(layoutInflater)
         sheet.setContentView(sb.root)
-        (sb.root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)   // để thấy góc bo của bg_sheet
+        (sb.root.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)   // để thấy góc bo của nen_bang_duoi
         veDanhSachAn(sb)
         sheet.show()
     }
