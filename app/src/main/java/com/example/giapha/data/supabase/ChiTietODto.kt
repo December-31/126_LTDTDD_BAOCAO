@@ -7,6 +7,7 @@ import com.example.giapha.model.TrangThaiHonNhan
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Kết quả của RPC chi_tiet_o. Server chỉ gửi cccd cho Admin và Quản lý. */
 @Serializable
 internal data class ChiTietODto(
     val o: OThanhVienDto,
@@ -26,6 +27,7 @@ internal data class ChiTietODto(
     )
 }
 
+/** nhan: giá trị lưu trong CSDL (Ruot/Nuoi/Ke hoặc trạng thái hôn nhân); null với con. */
 @Serializable
 internal data class NguoiLienQuanDto(
     @SerialName("id_o") val idO: Int,

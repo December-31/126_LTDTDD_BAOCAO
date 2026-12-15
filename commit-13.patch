@@ -1,0 +1,106 @@
+diff --git a/app/src/main/java/com/example/giapha/data/supabase/ChiTietODto.kt b/app/src/main/java/com/example/giapha/data/supabase/ChiTietODto.kt
+index 00f5d76..518bf69 100644
+--- a/app/src/main/java/com/example/giapha/data/supabase/ChiTietODto.kt
++++ b/app/src/main/java/com/example/giapha/data/supabase/ChiTietODto.kt
+@@ -2,6 +2,7 @@ package com.example.giapha.data.supabase
+ 
+ import com.example.giapha.data.ChiTietO
+ import com.example.giapha.data.NguoiLienQuan
++import com.example.giapha.data.TacDongXoa
+ import com.example.giapha.model.LoaiQuanHe
+ import com.example.giapha.model.TrangThaiHonNhan
+ import kotlinx.serialization.SerialName
+@@ -44,3 +45,27 @@ internal data class NguoiLienQuanDto(
+         anh = anh?.thanhModel()
+     )
+ }
++
++/** Kết quả của RPC xem_truoc_xoa_o: tác động của việc xóa một Ô, để dựng hộp cảnh báo ở GD-08. */
++@Serializable
++internal data class TacDongXoaDto(
++    @SerialName("ho_ten") val hoTen: String,
++    @SerialName("so_cha_me") val soChaMe: Int = 0,
++    @SerialName("so_vo_chong") val soVoChong: Int = 0,
++    @SerialName("so_con") val soCon: Int = 0,
++    @SerialName("so_thanh_tuu") val soThanhTuu: Int = 0,
++    @SerialName("so_binh_luan") val soBinhLuan: Int = 0,
++    @SerialName("so_tieu_su") val soTieuSu: Int = 0,
++    @SerialName("tach_khoi_cay_chinh") val tachKhoiCayChinh: List<String> = emptyList()
++) {
++    fun thanhModel() = TacDongXoa(
++        hoTen = hoTen,
++        soChaMe = soChaMe,
++        soVoChong = soVoChong,
++        soCon = soCon,
++        soThanhTuu = soThanhTuu,
++        soBinhLuan = soBinhLuan,
++        soTieuSu = soTieuSu,
++        tachKhoiCayChinh = tachKhoiCayChinh
++    )
++}
+diff --git a/app/src/main/java/com/example/giapha/data/supabase/ChiTietOSupabase.kt b/app/src/main/java/com/example/giapha/data/supabase/ChiTietOSupabase.kt
+index 67e64a9..81f5c12 100644
+--- a/app/src/main/java/com/example/giapha/data/supabase/ChiTietOSupabase.kt
++++ b/app/src/main/java/com/example/giapha/data/supabase/ChiTietOSupabase.kt
+@@ -2,6 +2,7 @@ package com.example.giapha.data.supabase
+ 
+ import com.example.giapha.data.ChiTietO
+ import com.example.giapha.data.Kq
++import com.example.giapha.data.TacDongXoa
+ import com.example.giapha.model.OThanhVien
+ import io.github.jan.supabase.SupabaseClient
+ import io.github.jan.supabase.postgrest.postgrest
+@@ -10,9 +11,10 @@ import kotlinx.serialization.json.put
+ import java.time.LocalDate
+ 
+ /**
+- * Phần chi tiết Ô của SupabaseKho (GD-08): chi_tiet_o, dat_tu_vong, dat_truong_toc.
++ * Phần chi tiết Ô của SupabaseKho (GD-08): chi_tiet_o, dat_tu_vong, dat_truong_toc, xem_truoc_xoa_o, xoa_o.
+  * Quyền kiểm ở server: đã đăng nhập, chưa bị khóa, là thành viên đang hoạt động; Khách tạm không vào không gian riêng tư;
+- * tử vong chỉ Admin/Quản lý; Trưởng tộc chỉ Admin.
++ * tử vong chỉ Admin/Quản lý; Trưởng tộc chỉ Admin; xem trước và xóa Ô chỉ Admin/Quản lý.
++ * xoa_o chạy trong một giao dịch ở server (không có ON DELETE CASCADE nên xóa dữ liệu riêng của Ô theo thứ tự).
+  */
+ internal class ChiTietOSupabase(private val client: SupabaseClient) {
+ 
+@@ -43,4 +45,16 @@ internal class ChiTietOSupabase(private val client: SupabaseClient) {
+             .decodeAs<OThanhVienDto>()
+         Kq.Ok(dto.thanhModel())
+     }
++
++    suspend fun xemTruocXoaO(idO: Int): Kq<TacDongXoa> = goiMayChu {
++        val dto = client.postgrest
++            .rpc("xem_truoc_xoa_o", buildJsonObject { put("p_id_o", idO) })
++            .decodeAs<TacDongXoaDto>()
++        Kq.Ok(dto.thanhModel())
++    }
++
++    suspend fun xoaO(idO: Int): Kq<Unit> = goiMayChu {
++        client.postgrest.rpc("xoa_o", buildJsonObject { put("p_id_o", idO) })
++        Kq.Ok(Unit)
++    }
+ }
+diff --git a/app/src/main/java/com/example/giapha/data/supabase/SupabaseKho.kt b/app/src/main/java/com/example/giapha/data/supabase/SupabaseKho.kt
+index 44e9589..6112d69 100644
+--- a/app/src/main/java/com/example/giapha/data/supabase/SupabaseKho.kt
++++ b/app/src/main/java/com/example/giapha/data/supabase/SupabaseKho.kt
+@@ -6,7 +6,7 @@ import java.time.LocalDate
+ 
+ /**
+  * Bản KhoDuLieu nói chuyện với Supabase (PostgreSQL). Từng nhóm được nối thật ở giai đoạn NK
+- * (SQL, RLS, RPC rồi viết hàm ở đây). Đã nối: tài khoản, không gian, cây gia phả, chi tiết Ô, thêm/sửa/tìm Ô, quan hệ cha/mẹ, hôn nhân. Nhóm chưa nối trả lỗi CHUA_HO_TRO.
++ * (SQL, RLS, RPC rồi viết hàm ở đây). Đã nối: tài khoản, không gian, cây gia phả, chi tiết Ô, thêm/sửa/tìm Ô, quan hệ cha/mẹ, hôn nhân, xóa Ô. Nhóm chưa nối trả lỗi CHUA_HO_TRO.
+  * Chọn dùng bản này bằng dung.supabase=true trong local.properties (mặc định false: dùng KhoFake).
+  * Quyền thật nằm ở server (RLS, RPC), không dựa vào việc ẩn nút ở giao diện.
+  */
+@@ -53,8 +53,8 @@ class SupabaseKho : KhoDuLieu {
+     override suspend fun chiTietO(idO: Int): Kq<ChiTietO> = chiTiet.chiTietO(idO)
+     override suspend fun datTuVong(idO: Int, conSong: Boolean, ngayMat: java.time.LocalDate?): Kq<OThanhVien> = chiTiet.datTuVong(idO, conSong, ngayMat)
+     override suspend fun datTruongToc(idO: Int, laTruongToc: Boolean): Kq<OThanhVien> = chiTiet.datTruongToc(idO, laTruongToc)
+-    override suspend fun xemTruocXoaO(idO: Int): Kq<TacDongXoa> = chuaHoTro()
+-    override suspend fun xoaO(idO: Int): Kq<Unit> = chuaHoTro()
++    override suspend fun xemTruocXoaO(idO: Int): Kq<TacDongXoa> = chiTiet.xemTruocXoaO(idO)
++    override suspend fun xoaO(idO: Int): Kq<Unit> = chiTiet.xoaO(idO)
+     override suspend fun themO(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?): Kq<OThanhVien> = oTv.themO(idKhongGian, f, quanHe)
+     override suspend fun suaO(idO: Int, f: FormO): Kq<OThanhVien> = oTv.suaO(idO, f)
+     override suspend fun timO(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>> = oTv.timO(idKhongGian, tuKhoa)

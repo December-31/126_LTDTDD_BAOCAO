@@ -9,6 +9,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.LocalDate
 
+/**
+ * Phần chi tiết Ô của SupabaseKho (GD-08): chi_tiet_o, dat_tu_vong, dat_truong_toc.
+ * Quyền kiểm ở server: đã đăng nhập, chưa bị khóa, là thành viên đang hoạt động; Khách tạm không vào không gian riêng tư;
+ * tử vong chỉ Admin/Quản lý; Trưởng tộc chỉ Admin.
+ */
 internal class ChiTietOSupabase(private val client: SupabaseClient) {
 
     suspend fun chiTietO(idO: Int): Kq<ChiTietO> = goiMayChu {
