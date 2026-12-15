@@ -1,0 +1,448 @@
+diff --git a/app/src/main/java/com/example/giapha/ui/admin/ChiTietTaiKhoanActivity.kt b/app/src/main/java/com/example/giapha/ui/admin/ChiTietTaiKhoanActivity.kt
+index dfe49bf..00c2a4c 100644
+--- a/app/src/main/java/com/example/giapha/ui/admin/ChiTietTaiKhoanActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/admin/ChiTietTaiKhoanActivity.kt
+@@ -28,6 +28,7 @@ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
+ import com.example.giapha.ui.common.dinhDangNgay
+ import com.example.giapha.ui.common.dinhDangNgayGio
++import com.example.giapha.ui.common.baoLoi
+ import com.google.android.material.snackbar.Snackbar
+ 
+ /**
+@@ -167,7 +168,7 @@ class ChiTietTaiKhoanActivity : AppCompatActivity() {
+ 
+     private fun xuLy(r: Kq<Unit>, thanhCong: String) {
+         when (r) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> {
+                 tai()
+                 Snackbar.make(b.root, thanhCong, Snackbar.LENGTH_SHORT).show()
+diff --git a/app/src/main/java/com/example/giapha/ui/common/BaoLoi.kt b/app/src/main/java/com/example/giapha/ui/common/BaoLoi.kt
+new file mode 100644
+index 0000000..fab4a20
+--- /dev/null
++++ b/app/src/main/java/com/example/giapha/ui/common/BaoLoi.kt
+@@ -0,0 +1,16 @@
++package com.example.giapha.ui.common
++
++import android.view.View
++import android.widget.TextView
++import com.google.android.material.snackbar.Snackbar
++
++/** Thanh thông báo lỗi dài ở đáy màn hình, dùng khi một thao tác thất bại. */
++fun View.baoLoi(thongBao: String) {
++    Snackbar.make(this, thongBao, Snackbar.LENGTH_LONG).show()
++}
++
++/** Dòng chữ lỗi trong hộp thoại hoặc dưới ô nhập: đặt nội dung rồi hiện lên. */
++fun TextView.hienChuLoi(thongBao: String) {
++    text = thongBao
++    visibility = View.VISIBLE
++}
+diff --git a/app/src/main/java/com/example/giapha/ui/person/AnhDaiDienActivity.kt b/app/src/main/java/com/example/giapha/ui/person/AnhDaiDienActivity.kt
+index 5c66f8e..597422a 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/AnhDaiDienActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/AnhDaiDienActivity.kt
+@@ -32,6 +32,7 @@ import com.example.giapha.ui.common.lotLeDay
+ import com.example.giapha.ui.common.chuCaiDau
+ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.dinhDangNgay
++import com.example.giapha.ui.common.baoLoi
+ import com.google.android.material.snackbar.Snackbar
+ import java.io.File
+ 
+@@ -208,7 +209,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
+         if (moi != null) { luuAnhMoi(moi); return }
+         val g = du?.dangDung ?: return
+         when (val r = repo.suaKieuAnh(g.idAvatar, khungChon.db, hieuChon.db)) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> {
+                 tai()
+                 Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
+@@ -229,7 +230,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
+             is Kq.Loi -> {
+                 dich.delete()
+                 b.btnSave.isEnabled = true
+-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                b.root.baoLoi(r.thongBao)
+             }
+             is Kq.Ok -> {
+                 boAnhMoi()
+@@ -256,7 +257,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
+         d.btnClose.setOnClickListener { dialog.dismiss() }
+         d.btnReuse.setOnClickListener {
+             when (val r = repo.dungLaiAnh(a.idAvatar)) {
+-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+                     boAnhMoi()          // ảnh mới chưa lưu mà còn đó thì ảnh lớn vẫn hiện nó, không hiện ảnh vừa chọn dùng lại
+diff --git a/app/src/main/java/com/example/giapha/ui/person/BioActivity.kt b/app/src/main/java/com/example/giapha/ui/person/BioActivity.kt
+index 670c174..25d5705 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/BioActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/BioActivity.kt
+@@ -17,6 +17,7 @@ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
+ import com.example.giapha.ui.common.tuongDoi
+ import com.example.giapha.ui.common.dinhDangNgay
++import com.example.giapha.ui.common.baoLoi
+ import com.google.android.material.snackbar.Snackbar
+ 
+ /**
+@@ -126,7 +127,7 @@ class BioActivity : AppCompatActivity() {
+         b.btnSend.alpha = 0.4f
+         when (val r = repo.themBinhLuan(idO, nd)) {
+             is Kq.Loi -> {
+-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                b.root.baoLoi(r.thongBao)
+                 capNhatNutGui()
+             }
+             is Kq.Ok -> {
+@@ -146,7 +147,7 @@ class BioActivity : AppCompatActivity() {
+             showIcon = false
+         ) {
+             when (val r = repo.xoaBinhLuan(idBinhLuan)) {
+-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                 is Kq.Ok -> {
+                     tai()
+                     Snackbar.make(b.root, "Đã xóa bình luận", Snackbar.LENGTH_SHORT).show()
+diff --git a/app/src/main/java/com/example/giapha/ui/person/BioEditActivity.kt b/app/src/main/java/com/example/giapha/ui/person/BioEditActivity.kt
+index 25a3b17..055b012 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/BioEditActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/BioEditActivity.kt
+@@ -13,7 +13,7 @@ import com.example.giapha.ui.common.lotLeDay
+ import com.example.giapha.ui.common.datChuHanhDong
+ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
+-import com.google.android.material.snackbar.Snackbar
++import com.example.giapha.ui.common.baoLoi
+ import java.text.NumberFormat
+ import java.util.Locale
+ 
+@@ -97,7 +97,7 @@ class BioEditActivity : AppCompatActivity() {
+         btnSave.alpha = 0.5f
+         when (val r = repo.luuTieuSu(idO, noiDung())) {
+             is Kq.Loi -> {
+-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                b.root.baoLoi(r.thongBao)
+                 capNhat()
+             }
+             is Kq.Ok -> {
+diff --git a/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt b/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
+index c3d171c..a4f280f 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
+@@ -33,6 +33,8 @@ import java.time.LocalDate
+ import com.example.giapha.ui.common.hienCuaO
+ import com.example.giapha.ui.common.dinhDangNgay
+ import com.example.giapha.ui.common.datNgay
++import com.example.giapha.ui.common.baoLoi
++import com.example.giapha.ui.common.hienChuLoi
+ 
+ /**
+  * GD-13 — Quản lý quan hệ hôn nhân của một Ô (Admin, Quản lý).
+@@ -164,7 +166,7 @@ class MarriageActivity : AppCompatActivity() {
+             val chon = picker.voChong()
+             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
+             when (val r = repo.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
+-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
++                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+                     tai()
+@@ -226,7 +228,7 @@ class MarriageActivity : AppCompatActivity() {
+         d.btnConfirm.setOnClickListener {
+             val thuTu = d.etOrder.text.toString().toIntOrNull() ?: 0
+             when (val r = repo.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
+-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
++                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+                     tai()
+@@ -247,7 +249,7 @@ class MarriageActivity : AppCompatActivity() {
+             showIcon = false
+         ) {
+             when (val r = repo.xoaHonNhan(h.id)) {
+-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+                 is Kq.Ok -> {
+                     tai()
+                     Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
+diff --git a/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt b/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
+index cb7f871..99877d0 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
+@@ -32,6 +32,8 @@ import com.google.android.material.snackbar.Snackbar
+ import java.time.LocalDate
+ import com.example.giapha.ui.common.hienCuaO
+ import com.example.giapha.ui.common.dinhDangNgay
++import com.example.giapha.ui.common.baoLoi
++import com.example.giapha.ui.common.hienChuLoi
+ 
+ /**
+  * GD-12 — Quản lý quan hệ cha/mẹ–con của một Ô (Admin, Quản lý).
+@@ -158,7 +160,7 @@ class ParentRelationActivity : AppCompatActivity() {
+             val chon = picker.chaMe()
+             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
+             when (val r = repo.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
+-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
++                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+                     tai()
+@@ -203,7 +205,7 @@ class ParentRelationActivity : AppCompatActivity() {
+         d.btnCancel.setOnClickListener { dialog.dismiss() }
+         d.btnConfirm.setOnClickListener {
+             when (val kq = repo.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
+-                is Kq.Loi -> { d.tvError.text = kq.thongBao; d.tvError.visibility = View.VISIBLE }
++                is Kq.Loi -> { d.tvError.hienChuLoi(kq.thongBao) }
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+                     tai()
+@@ -224,7 +226,7 @@ class ParentRelationActivity : AppCompatActivity() {
+             showIcon = false
+         ) {
+             when (val kq = repo.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
+-                is Kq.Loi -> Snackbar.make(b.root, kq.thongBao, Snackbar.LENGTH_LONG).show()
++                is Kq.Loi -> b.root.baoLoi(kq.thongBao)
+                 is Kq.Ok -> {
+                     tai()
+                     Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()
+diff --git a/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt b/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
+index 28513c7..ffeee80 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
+@@ -40,6 +40,8 @@ import com.example.giapha.model.KhungAvatar
+ import com.example.giapha.model.HieuUngAvatar
+ import com.example.giapha.ui.common.hienCuaO
+ import com.example.giapha.ui.common.dinhDangNgay
++import com.example.giapha.ui.common.baoLoi
++import com.example.giapha.ui.common.hienChuLoi
+ 
+ /**
+  * GD-08 — Chi tiết Ô thành viên.
+@@ -244,7 +246,7 @@ class PersonDetailActivity : AppCompatActivity() {
+ 
+     private fun thucHien(r: Kq<OThanhVien>, thanhCong: String) {
+         when (r) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> { tai(); Snackbar.make(b.root, thanhCong, Snackbar.LENGTH_SHORT).show() }
+         }
+     }
+@@ -254,14 +256,14 @@ class PersonDetailActivity : AppCompatActivity() {
+     /** Tính tác động trước, rồi hỏi xác nhận bằng hộp cảnh báo đỏ. */
+     private fun hoiXoa(o: OThanhVien) {
+         when (val r = repo.xemTruocXoaO(o.idOThanhVien)) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> hienHopXacNhan("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
+         }
+     }
+ 
+     private fun xoa(o: OThanhVien) {
+         when (val r = repo.xoaO(o.idOThanhVien)) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> Routes.veCay(this, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
+         }
+     }
+@@ -307,7 +309,7 @@ class PersonDetailActivity : AppCompatActivity() {
+         d.btnCancel.setOnClickListener { dialog.dismiss() }
+         d.btnConfirm.setOnClickListener {
+             when (val r = repo.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
+-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
++                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+                 is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
+             }
+         }
+diff --git a/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt b/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
+index 921888d..50c4377 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
+@@ -18,7 +18,6 @@ import com.example.giapha.model.GioiTinh
+ import com.example.giapha.ui.common.lotLeDay
+ import com.example.giapha.ui.common.datChuHanhDong
+ import com.example.giapha.ui.common.datTieuDe
+-import com.google.android.material.snackbar.Snackbar
+ import java.time.LocalDate
+ import android.graphics.Color
+ import android.widget.LinearLayout
+@@ -26,6 +25,7 @@ import com.example.giapha.data.QuanHeMoi
+ import com.example.giapha.databinding.ViewPersonPickerBinding
+ import com.example.giapha.ui.common.dinhDangNgay
+ import com.example.giapha.ui.common.datNgay
++import com.example.giapha.ui.common.baoLoi
+ 
+ /**
+  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
+@@ -200,7 +200,7 @@ class PersonFormActivity : AppCompatActivity() {
+             else -> repo.themO(idKhongGian, f, quanHe)
+         }
+         when (val r = ketQua) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> {
+                 val tb = when {
+                     cheDoSua -> "Đã lưu thay đổi"
+diff --git a/app/src/main/java/com/example/giapha/ui/person/ThanhTuuActivity.kt b/app/src/main/java/com/example/giapha/ui/person/ThanhTuuActivity.kt
+index 682337d..0d45c7f 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/ThanhTuuActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/ThanhTuuActivity.kt
+@@ -26,6 +26,7 @@ import com.example.giapha.model.ThanhTuu
+ import com.example.giapha.ui.common.canLeDay
+ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
++import com.example.giapha.ui.common.hienChuLoi
+ import com.google.android.material.snackbar.Snackbar
+ import java.time.Year
+ 
+@@ -173,8 +174,7 @@ class ThanhTuuActivity : AppCompatActivity() {
+             else repo.suaThanhTuu(sua.idThanhTuu, ten, nam, moTa)
+             when (r) {
+                 is Kq.Loi -> {
+-                    d.tvError.text = r.thongBao
+-                    d.tvError.visibility = View.VISIBLE
++                    d.tvError.hienChuLoi(r.thongBao)
+                     d.btnSave.text = "Lưu"
+                     capNhatNut()
+                 }
+diff --git a/app/src/main/java/com/example/giapha/ui/space/CaiDatKhongGianActivity.kt b/app/src/main/java/com/example/giapha/ui/space/CaiDatKhongGianActivity.kt
+index 93a87f9..33a0142 100644
+--- a/app/src/main/java/com/example/giapha/ui/space/CaiDatKhongGianActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/space/CaiDatKhongGianActivity.kt
+@@ -17,7 +17,7 @@ import com.example.giapha.ui.Routes
+ import com.example.giapha.ui.common.lotLeDay
+ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
+-import com.google.android.material.snackbar.Snackbar
++import com.example.giapha.ui.common.baoLoi
+ 
+ /**
+  * GD-18 — Cài đặt Không gian. Chỉ Admin (Quản lý không vào được).
+@@ -121,7 +121,7 @@ class CaiDatKhongGianActivity : AppCompatActivity() {
+                     b.etName.clearFocus()
+                     Toast.makeText(this, "Đã lưu tên không gian", Toast.LENGTH_SHORT).show()
+                 }
+-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             }
+             b.btnSave.text = "Lưu"
+             datBan(false)
+@@ -153,7 +153,7 @@ class CaiDatKhongGianActivity : AppCompatActivity() {
+                 ).show()
+                 is Kq.Loi -> {
+                     datCongTac(!bat)     // không đổi được: trả công tắc về như cũ
+-                    Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                    b.root.baoLoi(r.thongBao)
+                 }
+             }
+             datBan(false)
+@@ -191,7 +191,7 @@ class CaiDatKhongGianActivity : AppCompatActivity() {
+                 is Kq.Loi -> {
+                     b.btnDelete.text = "Xóa Không gian"
+                     datBan(false)
+-                    Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                    b.root.baoLoi(r.thongBao)
+                 }
+             }
+         }, TRE_GIA_LAP_MS)
+diff --git a/app/src/main/java/com/example/giapha/ui/space/InviteMemberActivity.kt b/app/src/main/java/com/example/giapha/ui/space/InviteMemberActivity.kt
+index 9d745b2..85af5b1 100644
+--- a/app/src/main/java/com/example/giapha/ui/space/InviteMemberActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/space/InviteMemberActivity.kt
+@@ -18,7 +18,7 @@ import com.example.giapha.ui.common.ganDinhDangSdt
+ import com.example.giapha.ui.common.dinhDangSdt
+ import com.example.giapha.ui.common.hienCuaO
+ import com.example.giapha.ui.common.datTieuDe
+-import com.google.android.material.snackbar.Snackbar
++import com.example.giapha.ui.common.baoLoi
+ 
+ /**
+  * GD-15 — Mời một tài khoản đã có vào không gian bằng số điện thoại, vai trò Thành viên hờ. Chỉ Admin, Quản lý.
+@@ -113,7 +113,7 @@ class InviteMemberActivity : AppCompatActivity() {
+             is Kq.Loi -> {
+                 b.btnInvite.isEnabled = true
+                 b.btnInvite.text = "Mời"
+-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                b.root.baoLoi(r.thongBao)
+             }
+             is Kq.Ok -> {
+                 Toast.makeText(this, "Đã mời ${k.tenHienThi} làm Thành viên hờ", Toast.LENGTH_SHORT).show()
+diff --git a/app/src/main/java/com/example/giapha/ui/space/QuanLyVaiTroActivity.kt b/app/src/main/java/com/example/giapha/ui/space/QuanLyVaiTroActivity.kt
+index c11e324..7f62674 100644
+--- a/app/src/main/java/com/example/giapha/ui/space/QuanLyVaiTroActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/space/QuanLyVaiTroActivity.kt
+@@ -29,6 +29,7 @@ import com.example.giapha.ui.common.datNhanBiChan
+ import com.example.giapha.ui.common.datNhanVaiTro
+ import com.example.giapha.ui.common.datTieuDe
+ import com.example.giapha.ui.common.hienHopXacNhan
++import com.example.giapha.ui.common.baoLoi
+ import com.google.android.material.snackbar.Snackbar
+ 
+ /**
+@@ -232,7 +233,7 @@ class QuanLyVaiTroActivity : AppCompatActivity() {
+         when (r) {
+             is Kq.Loi -> {
+                 ve()
+-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++                b.root.baoLoi(r.thongBao)
+             }
+             is Kq.Ok -> {
+                 tai()
+diff --git a/app/src/main/java/com/example/giapha/ui/space/SpaceListActivity.kt b/app/src/main/java/com/example/giapha/ui/space/SpaceListActivity.kt
+index 134d497..26c750f 100644
+--- a/app/src/main/java/com/example/giapha/ui/space/SpaceListActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/space/SpaceListActivity.kt
+@@ -32,6 +32,7 @@ import com.example.giapha.ui.common.lotLeHeThong
+ import com.example.giapha.ui.common.chuCaiDau
+ import com.example.giapha.ui.common.datNhanVaiTro
+ import com.example.giapha.ui.common.datTieuDe
++import com.example.giapha.ui.common.hienChuLoi
+ 
+ /** GD-03 — Danh sách Không gian của tôi. */
+ class SpaceListActivity : AppCompatActivity() {
+@@ -153,8 +154,7 @@ class SpaceListActivity : AppCompatActivity() {
+             when (val r = repo.taoKhongGian(d.etName.text.toString())) {
+                 is Kq.Loi -> {
+                     d.etName.isActivated = true
+-                    d.tvError.text = r.thongBao
+-                    d.tvError.visibility = View.VISIBLE
++                    d.tvError.hienChuLoi(r.thongBao)
+                 }
+                 is Kq.Ok -> {
+                     dialog.dismiss()
+diff --git a/app/src/main/java/com/example/giapha/ui/tree/TreeActivity.kt b/app/src/main/java/com/example/giapha/ui/tree/TreeActivity.kt
+index c4e91cb..6b49b8e 100644
+--- a/app/src/main/java/com/example/giapha/ui/tree/TreeActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/tree/TreeActivity.kt
+@@ -38,6 +38,7 @@ import com.example.giapha.databinding.DialogLocDoiBinding
+ import com.example.giapha.tree.BoLocDoi
+ import com.example.giapha.tree.DuLieuGoi
+ import com.example.giapha.tree.QuanHeGoi
++import com.example.giapha.ui.common.baoLoi
+ 
+ /**
+  * GD-06 — Cây gia phả của một Không gian.
+@@ -293,7 +294,7 @@ class TreeActivity : AppCompatActivity() {
+     private fun anQuanHe(nut: NutQuanHe) {
+         val mota = moTa(nut)
+         when (val r = datAn(nut, true)) {
+-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+             is Kq.Ok -> {
+                 tai()
+                 val bar = Snackbar.make(b.root, "Đã ẩn: $mota", Snackbar.LENGTH_LONG)
+@@ -307,7 +308,7 @@ class TreeActivity : AppCompatActivity() {
+ 
+     private fun hoanTacAn(nut: NutQuanHe) {
+         val r = datAn(nut, false)
+-        if (r is Kq.Loi) Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
++        if (r is Kq.Loi) b.root.baoLoi(r.thongBao)
+         tai()
+     }
+ 
