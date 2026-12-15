@@ -18,13 +18,14 @@ import com.example.giapha.model.GioiTinh
 import com.example.giapha.ui.common.lotLeDay
 import com.example.giapha.ui.common.datChuHanhDong
 import com.example.giapha.ui.common.datTieuDe
-import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import android.graphics.Color
 import android.widget.LinearLayout
 import com.example.giapha.data.QuanHeMoi
 import com.example.giapha.databinding.ViewPersonPickerBinding
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.datNgay
+import com.example.giapha.ui.common.baoLoi
 
 /**
  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
@@ -42,7 +43,6 @@ class PersonFormActivity : AppCompatActivity() {
     private lateinit var b: ActivityPersonFormBinding
     private lateinit var btnSave: TextView
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     private var idKhongGian = 0
     private var idO = 0
@@ -83,7 +83,7 @@ class PersonFormActivity : AppCompatActivity() {
             b.groupDeath.visibility = if (conSong) View.GONE else View.VISIBLE
             if (conSong) {
                 ngayMat = null
-                hienNgay(b.tvDeath, null, "Chọn ngày mất")
+                b.tvDeath.datNgay(null, "Chọn ngày mất")
                 hienLoiNgayMat(false)
             }
         }
@@ -96,6 +96,7 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.setOnFocusChangeListener { _, coFocus ->
             if (!coFocus) hienLoiTen(b.etName.text.isBlank())
         }
+
         // CCCD/CMND: để trống, 9 hoặc 12 số. Đang gõ thì tắt lỗi khi đã hợp lệ; rời ô mà sai thì báo.
         b.etCccd.doAfterTextChanged {
             if (soGiayToHopLe(it?.toString())) hienLoiCccd(false)
@@ -107,13 +108,13 @@ class PersonFormActivity : AppCompatActivity() {
         b.fieldBirth.setOnClickListener {
             chonNgay(ngaySinh, null) { d ->
                 ngaySinh = d
-                hienNgay(b.tvBirth, d, "Chọn ngày sinh")
+                b.tvBirth.datNgay(d, "Chọn ngày sinh")
             }
         }
         b.fieldDeath.setOnClickListener {
             chonNgay(ngayMat, ngaySinh) { d ->
                 ngayMat = d
-                hienNgay(b.tvDeath, d, "Chọn ngày mất")
+                b.tvDeath.datNgay(d, "Chọn ngày mất")
                 hienLoiNgayMat(false)
             }
         }
@@ -147,12 +148,12 @@ class PersonFormActivity : AppCompatActivity() {
                 gioiTinh = o.gioiTinh
                 b.segGender.chon(o.gioiTinh?.let { GioiTinh.entries.indexOf(it) } ?: -1)
                 ngaySinh = o.ngaySinh
-                hienNgay(b.tvBirth, ngaySinh, "Chọn ngày sinh")
+                b.tvBirth.datNgay(ngaySinh, "Chọn ngày sinh")
                 b.etHometown.setText(o.queQuan ?: "")
                 b.etCccd.setText(o.cccd ?: "")
                 b.swAlive.isChecked = o.conSong
                 ngayMat = o.ngayMat
-                hienNgay(b.tvDeath, ngayMat, "Chọn ngày mất")
+                b.tvDeath.datNgay(ngayMat, "Chọn ngày mất")
             }
         }
     }
@@ -200,7 +201,7 @@ class PersonFormActivity : AppCompatActivity() {
             else -> repo.themO(idKhongGian, f, quanHe)
         }
         when (val r = ketQua) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> {
                 val tb = when {
                     cheDoSua -> "Đã lưu thay đổi"
@@ -226,23 +227,15 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.isActivated = co
         b.tvNameError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiCccd(co: Boolean) {
         b.etCccd.isActivated = co
         b.tvCccdError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiNgayMat(co: Boolean) {
         b.fieldDeath.isActivated = co
         b.tvDeathError.visibility = if (co) View.VISIBLE else View.GONE
-    }
-
-    private fun hienNgay(tv: TextView, d: LocalDate?, goiY: String) {
-        if (d == null) {
-            tv.text = goiY
-            tv.setTextColor(getColor(R.color.chu_goi_y))
-        } else {
-            tv.text = d.format(fmt)
-            tv.setTextColor(getColor(R.color.chu_chinh))
-        }
     }
 
     /** Không cho chọn ngày ở tương lai; toiThieu (ngày sinh) chặn ngày mất sớm hơn ngày sinh. */
@@ -305,4 +298,4 @@ class PersonFormActivity : AppCompatActivity() {
             khiDoi = { capNhatNutThem() }
         )
     }
-}
+}

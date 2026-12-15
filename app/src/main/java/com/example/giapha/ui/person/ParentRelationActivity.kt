@@ -30,8 +30,10 @@ import com.example.giapha.ui.common.datTieuDe
 import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-12 — Quản lý quan hệ cha/mẹ–con của một Ô (Admin, Quản lý).
@@ -46,7 +48,6 @@ class ParentRelationActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityRelationParentsBinding
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -109,7 +110,7 @@ class ParentRelationActivity : AppCompatActivity() {
             row.tvName.setTextColor(getColor(if (r.conSong) R.color.chu_chinh else R.color.chu_goi_y))
             row.avatar.hienCuaO(r.anh, r.hoTen, r.conSong)
             datNhan(row.tvTag, r.loai.nhan)
-            row.tvDate.text = r.ngayXacLap?.let { "Ngày xác lập: ${it.format(fmt)}" } ?: ""
+            row.tvDate.text = r.ngayXacLap?.let { "Ngày xác lập: ${it.dinhDangNgay()}" } ?: ""
             row.tvDate.visibility = if (r.ngayXacLap == null) View.GONE else View.VISIBLE
 
             val idCon = if (chieu == ChieuQuanHe.LA_CON) idO else r.idNguoi
@@ -159,7 +160,7 @@ class ParentRelationActivity : AppCompatActivity() {
             val chon = picker.chaMe()
             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
             when (val r = repo.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
+                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
                 is Kq.Ok -> {
                     dialog.dismiss()
                     tai()
@@ -192,7 +193,7 @@ class ParentRelationActivity : AppCompatActivity() {
 
         fun hienNgay() {
             val co = ngay != null
-            d.tvDate.text = ngay?.format(fmt) ?: "Chọn ngày (tùy chọn)"
+            d.tvDate.text = ngay?.dinhDangNgay() ?: "Chọn ngày (tùy chọn)"
             d.tvDate.setTextColor(getColor(if (co) R.color.chu_chinh else R.color.chu_goi_y))
             d.tvClearDate.visibility = if (co) View.VISIBLE else View.GONE
         }
@@ -204,7 +205,7 @@ class ParentRelationActivity : AppCompatActivity() {
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnConfirm.setOnClickListener {
             when (val kq = repo.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
-                is Kq.Loi -> { d.tvError.text = kq.thongBao; d.tvError.visibility = View.VISIBLE }
+                is Kq.Loi -> { d.tvError.hienChuLoi(kq.thongBao) }
                 is Kq.Ok -> {
                     dialog.dismiss()
                     tai()
@@ -225,7 +226,7 @@ class ParentRelationActivity : AppCompatActivity() {
             showIcon = false
         ) {
             when (val kq = repo.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
-                is Kq.Loi -> Snackbar.make(b.root, kq.thongBao, Snackbar.LENGTH_LONG).show()
+                is Kq.Loi -> b.root.baoLoi(kq.thongBao)
                 is Kq.Ok -> {
                     tai()
                     Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()

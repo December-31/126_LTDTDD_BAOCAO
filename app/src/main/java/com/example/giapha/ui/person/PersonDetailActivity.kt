@@ -35,11 +35,13 @@ import com.example.giapha.ui.common.datTieuDe
 import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.BoNapAnh
 import com.example.giapha.model.KhungAvatar
 import com.example.giapha.model.HieuUngAvatar
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-08 — Chi tiết Ô thành viên.
@@ -55,7 +57,6 @@ class PersonDetailActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityPersonDetailBinding
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -128,10 +129,10 @@ class PersonDetailActivity : AppCompatActivity() {
         themDong("Họ tên", o.hoTen)
         themDong("Biệt danh", o.bietDanh ?: "—")
         themDong("Giới tính", o.gioiTinh?.nhan ?: "Không rõ")
-        themDong("Ngày sinh", o.ngaySinh?.format(fmt) ?: "Không rõ")
+        themDong("Ngày sinh", o.ngaySinh?.dinhDangNgay() ?: "Không rõ")
         themDong("Quê quán", o.queQuan ?: "Không rõ")
         if (o.conSong) themDong("Trạng thái", "● Còn sống", R.color.xanh_dam)
-        else themDong("Trạng thái", "Đã mất — " + (o.ngayMat?.format(fmt) ?: "không rõ ngày"))
+        else themDong("Trạng thái", "Đã mất — " + (o.ngayMat?.dinhDangNgay() ?: "không rõ ngày"))
         // CCCD/CMND: chỉ Admin/Quản lý; vai trò khác bỏ hẳn dòng này khỏi layout
         if (quanTri) themDong("CCCD/CMND", o.cccd?.chunked(3)?.joinToString(" ") ?: "Chưa có")
 
@@ -245,7 +246,7 @@ class PersonDetailActivity : AppCompatActivity() {
 
     private fun thucHien(r: Kq<OThanhVien>, thanhCong: String) {
         when (r) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> { tai(); Snackbar.make(b.root, thanhCong, Snackbar.LENGTH_SHORT).show() }
         }
     }
@@ -255,14 +256,14 @@ class PersonDetailActivity : AppCompatActivity() {
     /** Tính tác động trước, rồi hỏi xác nhận bằng hộp cảnh báo đỏ. */
     private fun hoiXoa(o: OThanhVien) {
         when (val r = repo.xemTruocXoaO(o.idOThanhVien)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> hienHopXacNhan("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
         }
     }
 
     private fun xoa(o: OThanhVien) {
         when (val r = repo.xoaO(o.idOThanhVien)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> Routes.veCay(this, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
         }
     }
@@ -299,7 +300,7 @@ class PersonDetailActivity : AppCompatActivity() {
         d.fieldDate.setOnClickListener {
             hienHopChonNgay(supportFragmentManager, chon, o.ngaySinh) { n ->
                 chon = n
-                d.tvDate.text = n.format(fmt)
+                d.tvDate.text = n.dinhDangNgay()
                 d.tvDate.setTextColor(ContextCompat.getColor(this, R.color.chu_chinh))
                 d.tvError.visibility = View.GONE
                 d.btnConfirm.isEnabled = true
@@ -308,7 +309,7 @@ class PersonDetailActivity : AppCompatActivity() {
         d.btnCancel.setOnClickListener { dialog.dismiss() }
         d.btnConfirm.setOnClickListener {
             when (val r = repo.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
+                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
                 is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
             }
         }

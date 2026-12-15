@@ -26,8 +26,10 @@ import com.example.giapha.ui.common.datNhanBiChan
 import com.example.giapha.ui.common.datNhanVaiTro
 import com.example.giapha.ui.common.datTieuDe
 import com.example.giapha.ui.common.hienHopXacNhan
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.dinhDangNgayGio
+import com.example.giapha.ui.common.baoLoi
 import com.google.android.material.snackbar.Snackbar
-import java.time.format.DateTimeFormatter
 
 /**
  * GD-22 — Chi tiết tài khoản (AdminApp): xem thông tin, các không gian đang tham gia, cấm / gỡ cấm.
@@ -42,8 +44,6 @@ class ChiTietTaiKhoanActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityChiTietTaiKhoanBinding
     private val repo get() = DichVu.repository
-    private val fmtNgay = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-    private val fmtGio = DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm")
     private var idTaiKhoan = 0
     private var daCoDuLieu = false
 
@@ -100,8 +100,8 @@ class ChiTietTaiKhoanActivity : AppCompatActivity() {
                 LoaiDangNhap.APPLE -> "Apple"
             }
         )
-        themDong("Ngày tạo tài khoản", tk.ngayTao.format(fmtNgay))
-        themDong("Lần đăng nhập gần nhất", tk.lanDangNhapCuoi?.format(fmtGio), trong = "Chưa đăng nhập")
+        themDong("Ngày tạo tài khoản", tk.ngayTao.dinhDangNgay())
+        themDong("Lần đăng nhập gần nhất", tk.lanDangNhapCuoi?.dinhDangNgayGio(), trong = "Chưa đăng nhập")
 
         // Thẻ không gian đang tham gia
         b.listSpaces.removeAllViews()
@@ -168,7 +168,7 @@ class ChiTietTaiKhoanActivity : AppCompatActivity() {
 
     private fun xuLy(r: Kq<Unit>, thanhCong: String) {
         when (r) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> {
                 tai()
                 Snackbar.make(b.root, thanhCong, Snackbar.LENGTH_SHORT).show()

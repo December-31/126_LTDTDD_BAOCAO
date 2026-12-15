@@ -31,9 +31,10 @@ import com.example.giapha.ui.common.AvatarView
 import com.example.giapha.ui.common.lotLeDay
 import com.example.giapha.ui.common.chuCaiDau
 import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.baoLoi
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
-import java.time.format.DateTimeFormatter
 
 /**
  * GD-11 — Quản lý ảnh đại diện của một Ô (chỉ Admin, Quản lý).
@@ -50,7 +51,6 @@ class AnhDaiDienActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityAnhDaiDienBinding
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var idO = 0
     private var du: AnhDaiDienO? = null
@@ -192,7 +192,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
         for (a in d.lichSu) {
             val t = ItemAvatarHistoryBinding.inflate(layoutInflater, b.gridHistory, false)
             t.avatar.hien(BoNapAnh.tai(this, a.duongDanAnh), chu, KhungAvatar.VUONG_BO_GOC, HieuUngAvatar.GOC, khongVien = true, banKinhDp = 12f)
-            t.tvDate.text = a.ngayTao.format(fmt)
+            t.tvDate.text = a.ngayTao.dinhDangNgay()
             t.root.setOnClickListener { hopXemLai(a, t.avatar) }
             val lp = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
                 width = 0
@@ -209,7 +209,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
         if (moi != null) { luuAnhMoi(moi); return }
         val g = du?.dangDung ?: return
         when (val r = repo.suaKieuAnh(g.idAvatar, khungChon.db, hieuChon.db)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> {
                 tai()
                 Snackbar.make(b.root, "Đã lưu ảnh đại diện", Snackbar.LENGTH_SHORT).show()
@@ -230,7 +230,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
             is Kq.Loi -> {
                 dich.delete()
                 b.btnSave.isEnabled = true
-                Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+                b.root.baoLoi(r.thongBao)
             }
             is Kq.Ok -> {
                 boAnhMoi()
@@ -249,7 +249,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
             BoNapAnh.tai(this, a.duongDanAnh), chuCaiDau(du?.o?.hoTen.orEmpty()),
             KhungAvatar.VUONG_BO_GOC, HieuUngAvatar.GOC, khongVien = true, banKinhDp = 12f
         )
-        d.tvDate.text = "Tải lên ngày ${a.ngayTao.format(fmt)}"
+        d.tvDate.text = "Tải lên ngày ${a.ngayTao.dinhDangNgay()}"
 
         o.datVienChon(true)                       // ô trong lưới đang được xem
         val dialog = AlertDialog.Builder(this).setView(d.root).create()
@@ -257,7 +257,7 @@ class AnhDaiDienActivity : AppCompatActivity() {
         d.btnClose.setOnClickListener { dialog.dismiss() }
         d.btnReuse.setOnClickListener {
             when (val r = repo.dungLaiAnh(a.idAvatar)) {
-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+                is Kq.Loi -> b.root.baoLoi(r.thongBao)
                 is Kq.Ok -> {
                     dialog.dismiss()
                     boAnhMoi()          // ảnh mới chưa lưu mà còn đó thì ảnh lớn vẫn hiện nó, không hiện ảnh vừa chọn dùng lại

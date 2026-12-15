@@ -2,7 +2,6 @@ package com.example.giapha.ui.common
 
 import java.time.Duration
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /** Thời gian dạng tương đối: "Vừa xong", "5 phút trước", "2 giờ trước", "Hôm qua", "3 ngày trước", sau đó là ngày/tháng/năm. */
@@ -15,6 +14,6 @@ fun LocalDateTime.tuongDoi(bay: LocalDateTime = LocalDateTime.now()): String {
     return when {
         ngay == 1L -> "Hôm qua"
         ngay < 7 -> "$ngay ngày trước"
-        else -> format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        else -> dinhDangNgay()
     }
 }

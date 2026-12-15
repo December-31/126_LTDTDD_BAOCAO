@@ -30,8 +30,11 @@ import com.example.giapha.ui.common.datTieuDe
 import com.example.giapha.ui.common.hienHopXacNhan
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
+import com.example.giapha.ui.common.datNgay
+import com.example.giapha.ui.common.baoLoi
+import com.example.giapha.ui.common.hienChuLoi
 
 /**
  * GD-13 — Quản lý quan hệ hôn nhân của một Ô (Admin, Quản lý).
@@ -47,7 +50,6 @@ class MarriageActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityMarriageBinding
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private var idKhongGian = 0
     private var idO = 0
     private var daCoDuLieu = false
@@ -101,10 +103,10 @@ class MarriageActivity : AppCompatActivity() {
             datTrangThai(c.tvStatus, h.trangThai)
 
             c.rowWedding.visibility = if (h.ngayCoi != null) View.VISIBLE else View.GONE
-            c.tvWedding.text = "Ngày cưới: ${h.ngayCoi?.format(fmt)}"
+            c.tvWedding.text = "Ngày cưới: ${h.ngayCoi?.dinhDangNgay()}"
             val coLy = h.trangThai == TrangThaiHonNhan.DA_LY_HON && h.ngayLyHon != null
             c.rowDivorce.visibility = if (coLy) View.VISIBLE else View.GONE
-            c.tvDivorce.text = "Ngày ly hôn: ${h.ngayLyHon?.format(fmt)}"
+            c.tvDivorce.text = "Ngày ly hôn: ${h.ngayLyHon?.dinhDangNgay()}"
 
             c.tvOrder.visibility = if (nhieu) View.VISIBLE else View.GONE
             c.tvOrder.text = "Lần ${h.thuTu ?: (i + 1)}"
@@ -164,7 +166,7 @@ class MarriageActivity : AppCompatActivity() {
             val chon = picker.voChong()
             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
             when (val r = repo.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
+                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
                 is Kq.Ok -> {
                     dialog.dismiss()
                     tai()
@@ -193,24 +195,20 @@ class MarriageActivity : AppCompatActivity() {
         var trangThai = h.trangThai
         d.etOrder.setText((h.thuTu ?: 1).toString())
 
-        fun hienNgay(tv: TextView, n: LocalDate?, goiY: String) {
-            tv.text = n?.format(fmt) ?: goiY
-            tv.setTextColor(getColor(if (n != null) R.color.chu_chinh else R.color.chu_goi_y))
-        }
         fun capNhatTrangThai() {
             d.tvStatus.text = trangThai.nhan
             d.groupDivorce.visibility = if (trangThai == TrangThaiHonNhan.DA_LY_HON) View.VISIBLE else View.GONE
             d.noteBox.visibility = if (trangThai == TrangThaiHonNhan.DANG_KET_HON) View.GONE else View.VISIBLE
         }
-        hienNgay(d.tvWedding, ngayCoi, "Chọn ngày (tùy chọn)")
-        hienNgay(d.tvDivorce, ngayLy, "Chọn ngày ly hôn")
+        d.tvWedding.datNgay(ngayCoi, "Chọn ngày (tùy chọn)")
+        d.tvDivorce.datNgay(ngayLy, "Chọn ngày ly hôn")
         capNhatTrangThai()
 
         d.fieldWedding.setOnClickListener {
-            chonNgay(ngayCoi, null) { n -> ngayCoi = n; hienNgay(d.tvWedding, n, ""); d.tvError.visibility = View.GONE }
+            chonNgay(ngayCoi, null) { n -> ngayCoi = n; d.tvWedding.datNgay(n, ""); d.tvError.visibility = View.GONE }
         }
         d.fieldDivorce.setOnClickListener {
-            chonNgay(ngayLy, ngayCoi) { n -> ngayLy = n; hienNgay(d.tvDivorce, n, ""); d.tvError.visibility = View.GONE }
+            chonNgay(ngayLy, ngayCoi) { n -> ngayLy = n; d.tvDivorce.datNgay(n, ""); d.tvError.visibility = View.GONE }
         }
         d.fieldStatus.setOnClickListener {
             PopupMenu(this, d.fieldStatus).apply {
@@ -230,7 +228,7 @@ class MarriageActivity : AppCompatActivity() {
         d.btnConfirm.setOnClickListener {
             val thuTu = d.etOrder.text.toString().toIntOrNull() ?: 0
             when (val r = repo.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
-                is Kq.Loi -> { d.tvError.text = r.thongBao; d.tvError.visibility = View.VISIBLE }
+                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
                 is Kq.Ok -> {
                     dialog.dismiss()
                     tai()
@@ -251,7 +249,7 @@ class MarriageActivity : AppCompatActivity() {
             showIcon = false
         ) {
             when (val r = repo.xoaHonNhan(h.id)) {
-                is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+                is Kq.Loi -> b.root.baoLoi(r.thongBao)
                 is Kq.Ok -> {
                     tai()
                     Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
