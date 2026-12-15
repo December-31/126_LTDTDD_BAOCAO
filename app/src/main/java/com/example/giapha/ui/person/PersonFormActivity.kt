@@ -18,7 +18,6 @@ import com.example.giapha.model.GioiTinh
 import com.example.giapha.ui.common.lotLeDay
 import com.example.giapha.ui.common.datChuHanhDong
 import com.example.giapha.ui.common.datTieuDe
-import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
 import android.graphics.Color
 import android.widget.LinearLayout
@@ -26,6 +25,7 @@ import com.example.giapha.data.QuanHeMoi
 import com.example.giapha.databinding.ViewPersonPickerBinding
 import com.example.giapha.ui.common.dinhDangNgay
 import com.example.giapha.ui.common.datNgay
+import com.example.giapha.ui.common.baoLoi
 
 /**
  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
@@ -201,7 +201,7 @@ class PersonFormActivity : AppCompatActivity() {
             else -> repo.themO(idKhongGian, f, quanHe)
         }
         when (val r = ketQua) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> {
                 val tb = when {
                     cheDoSua -> "Đã lưu thay đổi"

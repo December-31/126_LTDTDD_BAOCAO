@@ -32,6 +32,7 @@ import com.example.giapha.ui.common.lotLeHeThong
 import com.example.giapha.ui.common.chuCaiDau
 import com.example.giapha.ui.common.datNhanVaiTro
 import com.example.giapha.ui.common.datTieuDe
+import com.example.giapha.ui.common.hienChuLoi
 
 /** GD-03 — Danh sách Không gian của tôi. */
 class SpaceListActivity : AppCompatActivity() {
@@ -153,8 +154,7 @@ class SpaceListActivity : AppCompatActivity() {
             when (val r = repo.taoKhongGian(d.etName.text.toString())) {
                 is Kq.Loi -> {
                     d.etName.isActivated = true
-                    d.tvError.text = r.thongBao
-                    d.tvError.visibility = View.VISIBLE
+                    d.tvError.hienChuLoi(r.thongBao)
                 }
                 is Kq.Ok -> {
                     dialog.dismiss()

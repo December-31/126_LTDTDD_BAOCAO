@@ -38,6 +38,7 @@ import com.example.giapha.databinding.DialogLocDoiBinding
 import com.example.giapha.tree.BoLocDoi
 import com.example.giapha.tree.DuLieuGoi
 import com.example.giapha.tree.QuanHeGoi
+import com.example.giapha.ui.common.baoLoi
 
 /**
  * GD-06 — Cây gia phả của một Không gian.
@@ -293,7 +294,7 @@ class TreeActivity : AppCompatActivity() {
     private fun anQuanHe(nut: NutQuanHe) {
         val mota = moTa(nut)
         when (val r = datAn(nut, true)) {
-            is Kq.Loi -> Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+            is Kq.Loi -> b.root.baoLoi(r.thongBao)
             is Kq.Ok -> {
                 tai()
                 val bar = Snackbar.make(b.root, "Đã ẩn: $mota", Snackbar.LENGTH_LONG)
@@ -307,7 +308,7 @@ class TreeActivity : AppCompatActivity() {
 
     private fun hoanTacAn(nut: NutQuanHe) {
         val r = datAn(nut, false)
-        if (r is Kq.Loi) Snackbar.make(b.root, r.thongBao, Snackbar.LENGTH_LONG).show()
+        if (r is Kq.Loi) b.root.baoLoi(r.thongBao)
         tai()
     }
 
