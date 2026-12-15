@@ -36,6 +36,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${docLocal("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${docLocal("supabase.publishableKey")}\"")
+        buildConfigField("boolean", "DUNG_SUPABASE", (docLocal("dung.supabase") == "true").toString())
     }
 
     buildTypes {

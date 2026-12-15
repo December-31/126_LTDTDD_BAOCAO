@@ -1,0 +1,78 @@
+package com.example.giapha.data.supabase
+
+import com.example.giapha.data.*
+import com.example.giapha.model.*
+import java.time.LocalDate
+
+class SupabaseKho : KhoDuLieu {
+
+    private fun chuaHoTro(): Kq.Loi =
+        Kq.Loi(LoiApp.CHUA_HO_TRO, "Chức năng này chưa nối với máy chủ")
+
+    override suspend fun guiMaDangKy(sdt: String): Kq<Unit> = chuaHoTro()
+    override suspend fun guiMaDangNhap(sdt: String): Kq<Unit> = chuaHoTro()
+    override suspend fun dangKy(ten: String, sdt: String, otp: String): Kq<TaiKhoan> = chuaHoTro()
+    override suspend fun dangNhap(sdt: String, otp: String): Kq<TaiKhoan> = chuaHoTro()
+    override fun dangXuat() {}
+    override fun taiKhoanHienTai(): TaiKhoan? = null
+    override suspend fun capNhatHoSo(tenHienThi: String, email: String?): Kq<TaiKhoan> = chuaHoTro()
+    override suspend fun danhSachKhongGian(tuKhoa: String): Kq<List<KhongGianCuaToi>> = chuaHoTro()
+    override suspend fun taoKhongGian(ten: String): Kq<KhongGian> = chuaHoTro()
+    override suspend fun vaoBangMa(ma: String): Kq<KhongGian> = chuaHoTro()
+    override suspend fun vaiTroCuaToi(idKhongGian: Int): ThanVienTrongKGian? = null
+    override suspend fun duLieuCay(idKhongGian: Int): Kq<DuLieuCay> = chuaHoTro()
+    override suspend fun chiTietO(idO: Int): Kq<ChiTietO> = chuaHoTro()
+    override suspend fun datTuVong(idO: Int, conSong: Boolean, ngayMat: java.time.LocalDate?): Kq<OThanhVien> = chuaHoTro()
+    override suspend fun datTruongToc(idO: Int, laTruongToc: Boolean): Kq<OThanhVien> = chuaHoTro()
+    override suspend fun xemTruocXoaO(idO: Int): Kq<TacDongXoa> = chuaHoTro()
+    override suspend fun xoaO(idO: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun themO(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?): Kq<OThanhVien> = chuaHoTro()
+    override suspend fun suaO(idO: Int, f: FormO): Kq<OThanhVien> = chuaHoTro()
+    override suspend fun timO(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
+    override suspend fun quanHeChaMeCua(idO: Int): Kq<QuanHeChaMeCuaO> = chuaHoTro()
+    override suspend fun timUngVienChaMe(idO: Int, chieu: ChieuQuanHe, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
+    override suspend fun themQuanHeChaMe(idO: Int, chieu: ChieuQuanHe, idNguoiKia: Int, loai: LoaiQuanHe, ngayXacLap: LocalDate?): Kq<Unit> = chuaHoTro()
+    override suspend fun suaQuanHeChaMe(idCon: Int, idPhuHuynh: Int, loai: LoaiQuanHe, ngayXacLap: LocalDate?): Kq<Unit> = chuaHoTro()
+    override suspend fun xoaQuanHeChaMe(idCon: Int, idPhuHuynh: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun honNhanCua(idO: Int): Kq<HonNhanCuaO> = chuaHoTro()
+    override suspend fun timUngVienHonNhan(idO: Int, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
+    override suspend fun themHonNhan(idO: Int, idNguoiKia: Int, ngayCoi: LocalDate?, thuTu: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun suaHonNhan(id: Int, ngayCoi: LocalDate?, trangThai: TrangThaiHonNhan, ngayLyHon: LocalDate?, thuTu: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun xoaHonNhan(id: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun anQuanHeChaMe(idCon: Int, idPhuHuynh: List<Int>, an: Boolean): Kq<Unit> = chuaHoTro()
+    override suspend fun anHonNhan(idHonNhan: Int, an: Boolean): Kq<Unit> = chuaHoTro()
+    override suspend fun tieuSuVaBinhLuan(idO: Int): Kq<TieuSuVaBinhLuan> = chuaHoTro()
+    override suspend fun luuTieuSu(idO: Int, noiDung: String): Kq<Unit> = chuaHoTro()
+    override suspend fun themBinhLuan(idO: Int, noiDung: String): Kq<Unit> = chuaHoTro()
+    override suspend fun xoaBinhLuan(idBinhLuan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun thanhTuuCua(idO: Int): Kq<DanhSachThanhTuu> = chuaHoTro()
+    override suspend fun themThanhTuu(idO: Int, ten: String, nam: Int?, moTa: String?): Kq<Unit> = chuaHoTro()
+    override suspend fun suaThanhTuu(idThanhTuu: Int, ten: String, nam: Int?, moTa: String?): Kq<Unit> = chuaHoTro()
+    override suspend fun xoaThanhTuu(idThanhTuu: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun anhDaiDienCua(idO: Int): Kq<AnhDaiDienO> = chuaHoTro()
+    override suspend fun themAnhDaiDien(idO: Int, duongDanAnh: String, loaiKhung: String, hieuUng: String): Kq<Unit> = chuaHoTro()
+    override suspend fun suaKieuAnh(idAvatar: Int, loaiKhung: String, hieuUng: String): Kq<Unit> = chuaHoTro()
+    override suspend fun dungLaiAnh(idAvatar: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun danhSachThanhVien(idKhongGian: Int): Kq<DanhSachThanhVien> = chuaHoTro()
+    override suspend fun timTaiKhoanTheoSdt(idKhongGian: Int, sdt: String): Kq<KetQuaTimSdt?> = chuaHoTro()
+    override suspend fun moiTrucTiep(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun taoMaMoi(idKhongGian: Int): Kq<MaCode> = chuaHoTro()
+    override suspend fun timOChuaGan(idKhongGian: Int, tuKhoa: String): Kq<List<KetQuaTim>> = chuaHoTro()
+    override suspend fun ganO(idKhongGian: Int, idTaiKhoan: Int, idO: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun themOVaGan(idKhongGian: Int, f: FormO, quanHe: QuanHeMoi?, idTaiKhoan: Int): Kq<OThanhVien> = chuaHoTro()
+    override suspend fun doiTenKhongGian(idKhongGian: Int, ten: String): Kq<KhongGian> = chuaHoTro()
+    override suspend fun datRiengTu(idKhongGian: Int, bat: Boolean): Kq<Unit> = chuaHoTro()
+    override suspend fun xoaKhongGian(idKhongGian: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun capQuanLy(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun haXuongThanhVien(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun chanThanhVien(idKhongGian: Int, idTaiKhoan: Int, lyDo: String?): Kq<Unit> = chuaHoTro()
+    override suspend fun goChan(idKhongGian: Int, idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun danhSachTaiKhoan(tuKhoaSdt: String, trang: Int): Kq<TrangTaiKhoan> = chuaHoTro()
+    override suspend fun chiTietTaiKhoan(idTaiKhoan: Int): Kq<ChiTietTaiKhoan> = chuaHoTro()
+    override suspend fun camTaiKhoan(idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun goCamTaiKhoan(idTaiKhoan: Int): Kq<Unit> = chuaHoTro()
+    override suspend fun danhSachKhongGianHeThong(loc: BoLocKhongGian, trang: Int): Kq<TrangKhongGianHeThong> = chuaHoTro()
+    override suspend fun chiTietKhongGianHeThong(idKhongGian: Int): Kq<ChiTietKhongGianHeThong> = chuaHoTro()
+    override suspend fun xoaKhongGianHeThong(idKhongGian: Int, lyDo: String): Kq<Unit> = chuaHoTro()
+    override suspend fun duLieuCayChoAdminApp(idKhongGian: Int): Kq<DuLieuCay> = chuaHoTro()
+}
