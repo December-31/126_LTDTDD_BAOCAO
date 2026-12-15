@@ -1,0 +1,558 @@
+diff --git a/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt b/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
+index a4f280f..95eb864 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/MarriageActivity.kt
+@@ -13,6 +13,9 @@ import android.widget.PopupMenu
+ import android.widget.TextView
+ import androidx.appcompat.app.AlertDialog
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.launch
+ import com.example.giapha.R
+ import com.example.giapha.data.DongHonNhan
+ import com.example.giapha.data.HonNhanCuaO
+@@ -49,7 +52,8 @@ class MarriageActivity : AppCompatActivity() {
+     }
+ 
+     private lateinit var b: ActivityMarriageBinding
+-    private val repo get() = DichVu.repository
++    private val kho get() = DichVu.kho
++    private var jobTai: Job? = null
+     private var idKhongGian = 0
+     private var idO = 0
+     private var daCoDuLieu = false
+@@ -74,12 +78,15 @@ class MarriageActivity : AppCompatActivity() {
+ 
+     private fun tai() {
+         if (!daCoDuLieu) b.stateView.showLoading()
+-        when (val r = repo.honNhanCua(idO)) {
+-            is Kq.Loi -> {
+-                daCoDuLieu = false
+-                b.stateView.showError(r.thongBao) { tai() }
++        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
++        jobTai = lifecycleScope.launch {
++            when (val r = kho.honNhanCua(idO)) {
++                is Kq.Loi -> {
++                    daCoDuLieu = false
++                    b.stateView.showError(r.thongBao) { tai() }
++                }
++                is Kq.Ok -> hien(r.giaTri)
+             }
+-            is Kq.Ok -> hien(r.giaTri)
+         }
+     }
+ 
+@@ -147,8 +154,9 @@ class MarriageActivity : AppCompatActivity() {
+             b = ViewPersonPickerBinding.inflate(layoutInflater, d.pickerHost, false),
+             cheDoCon = false,                       // chế độ vợ/chồng: Ngày cưới + Thứ tự hôn nhân
+             goiY = "Tìm kiếm theo tên...",
++            scope = lifecycleScope,
+             timKiem = { q ->
+-                when (val r = repo.timUngVienHonNhan(idO, q)) {
++                when (val r = kho.timUngVienHonNhan(idO, q)) {
+                     // Gợi ý thứ tự = số hôn nhân nhiều nhất của hai người + 1
+                     is Kq.Ok -> r.giaTri.map { it.copy(soHonNhan = maxOf(it.soHonNhan, soHonNhanCuaO)) }
+                     is Kq.Loi -> emptyList()
+@@ -165,12 +173,18 @@ class MarriageActivity : AppCompatActivity() {
+         d.btnConfirm.setOnClickListener {
+             val chon = picker.voChong()
+             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
+-            when (val r = repo.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
+-                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+-                is Kq.Ok -> {
+-                    dialog.dismiss()
+-                    tai()
+-                    Snackbar.make(b.root, "Đã thêm hôn nhân", Snackbar.LENGTH_SHORT).show()
++            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
++            lifecycleScope.launch {
++                when (val r = kho.themHonNhan(idO, chon.idNguoiKia, chon.ngayCuoi, chon.thuTu)) {
++                    is Kq.Loi -> {
++                        d.btnConfirm.isEnabled = true
++                        d.tvError.hienChuLoi(r.thongBao)
++                    }
++                    is Kq.Ok -> {
++                        dialog.dismiss()
++                        tai()
++                        Snackbar.make(b.root, "Đã thêm hôn nhân", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+@@ -227,12 +241,18 @@ class MarriageActivity : AppCompatActivity() {
+         d.btnCancel.setOnClickListener { dialog.dismiss() }
+         d.btnConfirm.setOnClickListener {
+             val thuTu = d.etOrder.text.toString().toIntOrNull() ?: 0
+-            when (val r = repo.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
+-                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+-                is Kq.Ok -> {
+-                    dialog.dismiss()
+-                    tai()
+-                    Snackbar.make(b.root, "Đã cập nhật hôn nhân", Snackbar.LENGTH_SHORT).show()
++            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
++            lifecycleScope.launch {
++                when (val r = kho.suaHonNhan(h.id, ngayCoi, trangThai, ngayLy, thuTu)) {
++                    is Kq.Loi -> {
++                        d.btnConfirm.isEnabled = true
++                        d.tvError.hienChuLoi(r.thongBao)
++                    }
++                    is Kq.Ok -> {
++                        dialog.dismiss()
++                        tai()
++                        Snackbar.make(b.root, "Đã cập nhật hôn nhân", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+@@ -248,11 +268,13 @@ class MarriageActivity : AppCompatActivity() {
+             confirmText = "Xóa",
+             showIcon = false
+         ) {
+-            when (val r = repo.xoaHonNhan(h.id)) {
+-                is Kq.Loi -> b.root.baoLoi(r.thongBao)
+-                is Kq.Ok -> {
+-                    tai()
+-                    Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
++            lifecycleScope.launch {
++                when (val r = kho.xoaHonNhan(h.id)) {
++                    is Kq.Loi -> b.root.baoLoi(r.thongBao)
++                    is Kq.Ok -> {
++                        tai()
++                        Snackbar.make(b.root, "Đã xóa hôn nhân", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+diff --git a/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt b/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
+index 99877d0..14bbbc4 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/ParentRelationActivity.kt
+@@ -12,6 +12,9 @@ import android.view.WindowManager
+ import android.widget.TextView
+ import androidx.appcompat.app.AlertDialog
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.launch
+ import com.example.giapha.R
+ import com.example.giapha.data.ChieuQuanHe
+ import com.example.giapha.data.DongQuanHeChaMe
+@@ -47,7 +50,8 @@ class ParentRelationActivity : AppCompatActivity() {
+     }
+ 
+     private lateinit var b: ActivityRelationParentsBinding
+-    private val repo get() = DichVu.repository
++    private val kho get() = DichVu.kho
++    private var jobTai: Job? = null
+     private var idKhongGian = 0
+     private var idO = 0
+     private var daCoDuLieu = false
+@@ -73,12 +77,15 @@ class ParentRelationActivity : AppCompatActivity() {
+ 
+     private fun tai() {
+         if (!daCoDuLieu) b.stateView.showLoading()
+-        when (val r = repo.quanHeChaMeCua(idO)) {
+-            is Kq.Loi -> {
+-                daCoDuLieu = false
+-                b.stateView.showError(r.thongBao) { tai() }
++        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
++        jobTai = lifecycleScope.launch {
++            when (val r = kho.quanHeChaMeCua(idO)) {
++                is Kq.Loi -> {
++                    daCoDuLieu = false
++                    b.stateView.showError(r.thongBao) { tai() }
++                }
++                is Kq.Ok -> hien(r.giaTri)
+             }
+-            is Kq.Ok -> hien(r.giaTri)
+         }
+     }
+ 
+@@ -142,8 +149,9 @@ class ParentRelationActivity : AppCompatActivity() {
+             b = ViewPersonPickerBinding.inflate(layoutInflater, d.pickerHost, false),
+             cheDoCon = true,
+             goiY = "Tìm kiếm theo tên...",
++            scope = lifecycleScope,
+             timKiem = { q ->
+-                when (val r = repo.timUngVienChaMe(idO, chieu, q)) {
++                when (val r = kho.timUngVienChaMe(idO, chieu, q)) {
+                     is Kq.Ok -> r.giaTri
+                     is Kq.Loi -> emptyList()
+                 }
+@@ -159,12 +167,18 @@ class ParentRelationActivity : AppCompatActivity() {
+         d.btnConfirm.setOnClickListener {
+             val chon = picker.chaMe()
+             if (chon == null) { picker.hienLoi(true); return@setOnClickListener }
+-            when (val r = repo.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
+-                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+-                is Kq.Ok -> {
+-                    dialog.dismiss()
+-                    tai()
+-                    Snackbar.make(b.root, "Đã thêm quan hệ", Snackbar.LENGTH_SHORT).show()
++            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
++            lifecycleScope.launch {
++                when (val r = kho.themQuanHeChaMe(idO, chieu, chon.idO, chon.loai, chon.ngayXacLap)) {
++                    is Kq.Loi -> {
++                        d.btnConfirm.isEnabled = true
++                        d.tvError.hienChuLoi(r.thongBao)
++                    }
++                    is Kq.Ok -> {
++                        dialog.dismiss()
++                        tai()
++                        Snackbar.make(b.root, "Đã thêm quan hệ", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+@@ -204,12 +218,18 @@ class ParentRelationActivity : AppCompatActivity() {
+         val dialog = AlertDialog.Builder(this).setView(d.root).create()
+         d.btnCancel.setOnClickListener { dialog.dismiss() }
+         d.btnConfirm.setOnClickListener {
+-            when (val kq = repo.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
+-                is Kq.Loi -> { d.tvError.hienChuLoi(kq.thongBao) }
+-                is Kq.Ok -> {
+-                    dialog.dismiss()
+-                    tai()
+-                    Snackbar.make(b.root, "Đã cập nhật quan hệ", Snackbar.LENGTH_SHORT).show()
++            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
++            lifecycleScope.launch {
++                when (val kq = kho.suaQuanHeChaMe(idCon, idPhuHuynh, loai, ngay)) {
++                    is Kq.Loi -> {
++                        d.btnConfirm.isEnabled = true
++                        d.tvError.hienChuLoi(kq.thongBao)
++                    }
++                    is Kq.Ok -> {
++                        dialog.dismiss()
++                        tai()
++                        Snackbar.make(b.root, "Đã cập nhật quan hệ", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+@@ -225,11 +245,13 @@ class ParentRelationActivity : AppCompatActivity() {
+             confirmText = "Gỡ",
+             showIcon = false
+         ) {
+-            when (val kq = repo.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
+-                is Kq.Loi -> b.root.baoLoi(kq.thongBao)
+-                is Kq.Ok -> {
+-                    tai()
+-                    Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()
++            lifecycleScope.launch {
++                when (val kq = kho.xoaQuanHeChaMe(idCon, idPhuHuynh)) {
++                    is Kq.Loi -> b.root.baoLoi(kq.thongBao)
++                    is Kq.Ok -> {
++                        tai()
++                        Snackbar.make(b.root, "Đã gỡ quan hệ", Snackbar.LENGTH_SHORT).show()
++                    }
+                 }
+             }
+         }
+diff --git a/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt b/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
+index ffeee80..cd4bebf 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/PersonDetailActivity.kt
+@@ -13,6 +13,9 @@ import android.widget.PopupMenu
+ import android.widget.TextView
+ import androidx.appcompat.app.AlertDialog
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.launch
+ import androidx.core.content.ContextCompat
+ import com.example.giapha.R
+ import com.example.giapha.data.ChiTietO
+@@ -56,7 +59,8 @@ class PersonDetailActivity : AppCompatActivity() {
+     }
+ 
+     private lateinit var b: ActivityPersonDetailBinding
+-    private val repo get() = DichVu.repository
++    private val kho get() = DichVu.kho
++    private var jobTai: Job? = null
+     private var idKhongGian = 0
+     private var idO = 0
+     private var daCoDuLieu = false
+@@ -90,12 +94,15 @@ class PersonDetailActivity : AppCompatActivity() {
+ 
+     private fun tai() {
+         if (!daCoDuLieu) b.stateView.showLoading()
+-        when (val r = repo.chiTietO(idO)) {
+-            is Kq.Loi -> {
+-                daCoDuLieu = false
+-                b.stateView.showError(r.thongBao) { tai() }
++        jobTai?.cancel()                              // tải chồng nhau: chỉ giữ lần mới nhất
++        jobTai = lifecycleScope.launch {
++            when (val r = kho.chiTietO(idO)) {
++                is Kq.Loi -> {
++                    daCoDuLieu = false
++                    b.stateView.showError(r.thongBao) { tai() }
++                }
++                is Kq.Ok -> hien(r.giaTri)
+             }
+-            is Kq.Ok -> hien(r.giaTri)
+         }
+     }
+ 
+@@ -231,7 +238,11 @@ class PersonDetailActivity : AppCompatActivity() {
+             "Hủy xác nhận tử vong?",
+             "${o.hoTen} sẽ được đánh dấu là còn sống và ngày mất sẽ bị xóa.",
+             "Đồng ý", destructive = false
+-        ) { thucHien(repo.datTuVong(o.idOThanhVien, conSong = true, ngayMat = null), "Đã hủy xác nhận tử vong") }
++        ) {
++            lifecycleScope.launch {
++                thucHien(kho.datTuVong(o.idOThanhVien, conSong = true, ngayMat = null), "Đã hủy xác nhận tử vong")
++            }
++        }
+     }
+ 
+     private fun hoiTruongToc(o: OThanhVien) {
+@@ -241,7 +252,11 @@ class PersonDetailActivity : AppCompatActivity() {
+             if (gan) "${o.hoTen} sẽ được đánh dấu Trưởng tộc trên cây."
+             else "${o.hoTen} sẽ không còn là Trưởng tộc.",
+             if (gan) "Gán" else "Thu hồi", destructive = false
+-        ) { thucHien(repo.datTruongToc(o.idOThanhVien, gan), if (gan) "Đã gán danh hiệu" else "Đã thu hồi danh hiệu") }
++        ) {
++            lifecycleScope.launch {
++                thucHien(kho.datTruongToc(o.idOThanhVien, gan), if (gan) "Đã gán danh hiệu" else "Đã thu hồi danh hiệu")
++            }
++        }
+     }
+ 
+     private fun thucHien(r: Kq<OThanhVien>, thanhCong: String) {
+@@ -255,16 +270,20 @@ class PersonDetailActivity : AppCompatActivity() {
+ 
+     /** Tính tác động trước, rồi hỏi xác nhận bằng hộp cảnh báo đỏ. */
+     private fun hoiXoa(o: OThanhVien) {
+-        when (val r = repo.xemTruocXoaO(o.idOThanhVien)) {
+-            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+-            is Kq.Ok -> hienHopXacNhan("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
++        lifecycleScope.launch {
++            when (val r = kho.xemTruocXoaO(o.idOThanhVien)) {
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
++                is Kq.Ok -> hienHopXacNhan("Xóa ${o.hoTen}?", noiDungXoa(r.giaTri), "Xóa") { xoa(o) }
++            }
+         }
+     }
+ 
+     private fun xoa(o: OThanhVien) {
+-        when (val r = repo.xoaO(o.idOThanhVien)) {
+-            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+-            is Kq.Ok -> Routes.veCay(this, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
++        lifecycleScope.launch {
++            when (val r = kho.xoaO(o.idOThanhVien)) {
++                is Kq.Loi -> b.root.baoLoi(r.thongBao)
++                is Kq.Ok -> Routes.veCay(this@PersonDetailActivity, idKhongGian)   // xóa xong quay về GD-06, cây tự tải lại
++            }
+         }
+     }
+ 
+@@ -308,9 +327,15 @@ class PersonDetailActivity : AppCompatActivity() {
+         }
+         d.btnCancel.setOnClickListener { dialog.dismiss() }
+         d.btnConfirm.setOnClickListener {
+-            when (val r = repo.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
+-                is Kq.Loi -> { d.tvError.hienChuLoi(r.thongBao) }
+-                is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
++            d.btnConfirm.isEnabled = false            // chống bấm đúp trong lúc chờ
++            lifecycleScope.launch {
++                when (val r = kho.datTuVong(o.idOThanhVien, conSong = false, ngayMat = chon)) {
++                    is Kq.Loi -> {
++                        d.btnConfirm.isEnabled = true
++                        d.tvError.hienChuLoi(r.thongBao)
++                    }
++                    is Kq.Ok -> { dialog.dismiss(); tai(); Snackbar.make(b.root, "Đã xác nhận tử vong", Snackbar.LENGTH_SHORT).show() }
++                }
+             }
+         }
+         dialog.show()
+diff --git a/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt b/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
+index 371866e..6da787c 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/PersonFormActivity.kt
+@@ -8,6 +8,7 @@ import android.widget.TextView
+ import android.widget.Toast
+ import androidx.appcompat.app.AppCompatActivity
+ import androidx.core.widget.doAfterTextChanged
++import androidx.lifecycle.lifecycleScope
+ import com.example.giapha.R
+ import com.example.giapha.data.FormO
+ import com.example.giapha.data.Kq
+@@ -26,6 +27,7 @@ import com.example.giapha.databinding.ViewPersonPickerBinding
+ import com.example.giapha.ui.common.dinhDangNgay
+ import com.example.giapha.ui.common.datNgay
+ import com.example.giapha.ui.common.baoLoi
++import kotlinx.coroutines.launch
+ 
+ /**
+  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
+@@ -42,7 +44,7 @@ class PersonFormActivity : AppCompatActivity() {
+ 
+     private lateinit var b: ActivityPersonFormBinding
+     private lateinit var btnSave: TextView
+-    private val repo get() = DichVu.repository
++    private val kho get() = DichVu.kho
+ 
+     private var idKhongGian = 0
+     private var idO = 0
+@@ -59,12 +61,14 @@ class PersonFormActivity : AppCompatActivity() {
+         super.onCreate(savedInstanceState)
+         idKhongGian = intent.getIntExtra(EXTRA_ID_KHONG_GIAN, 0)
+         idO = intent.getIntExtra(EXTRA_ID_O, 0)
+-        if (!cheDoSua && repo.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) {
+-            finish(); return
+-        }
+ 
+         b = ActivityPersonFormBinding.inflate(layoutInflater)
+         setContentView(b.root)
++        if (!cheDoSua) {
++            lifecycleScope.launch {
++                if (kho.vaiTroCuaToi(idKhongGian)?.vaiTro?.laQuanTri != true) finish()
++            }
++        }
+         b.appBar.datTieuDe(this, if (cheDoSua) "Sửa thông tin" else "Thêm thành viên")
+         btnSave = b.appBar.datChuHanhDong(this, "Lưu") { luu() }
+         b.scroll.lotLeDay()
+@@ -134,7 +138,11 @@ class PersonFormActivity : AppCompatActivity() {
+ 
+     /** Chế độ Sửa: đổ dữ liệu có sẵn vào form. */
+     private fun nap() {
+-        when (val r = repo.chiTietO(idO)) {
++        lifecycleScope.launch { napTuKho() }
++    }
++
++    private suspend fun napTuKho() {
++        when (val r = kho.chiTietO(idO)) {
+             is Kq.Loi -> {
+                 Toast.makeText(this, r.thongBao, Toast.LENGTH_LONG).show()
+                 finish()
+@@ -195,22 +203,29 @@ class PersonFormActivity : AppCompatActivity() {
+             ngayMat = if (conSong) null else ngayMat
+         )
+         val idTkGan = intent.getIntExtra(EXTRA_ID_TAI_KHOAN_GAN, 0)
+-        val ketQua = when {
+-            cheDoSua -> repo.suaO(idO, f)
+-            idTkGan != 0 -> repo.themOVaGan(idKhongGian, f, quanHe, idTkGan)
+-            else -> repo.themO(idKhongGian, f, quanHe)
+-        }
+-        when (val r = ketQua) {
+-            is Kq.Loi -> b.root.baoLoi(r.thongBao)
+-            is Kq.Ok -> {
+-                val tb = when {
+-                    cheDoSua -> "Đã lưu thay đổi"
+-                    idTkGan != 0 -> "Đã thêm thành viên và gán Ô"
+-                    else -> "Đã thêm thành viên"
++        btnSave.isEnabled = false                     // chống bấm đúp trong lúc chờ
++        btnSave.alpha = 0.5f
++        lifecycleScope.launch {
++            val ketQua = when {
++                cheDoSua -> kho.suaO(idO, f)
++                idTkGan != 0 -> kho.themOVaGan(idKhongGian, f, quanHe, idTkGan)
++                else -> kho.themO(idKhongGian, f, quanHe)
++            }
++            when (val r = ketQua) {
++                is Kq.Loi -> {
++                    capNhatNutLuu()
++                    b.root.baoLoi(r.thongBao)
++                }
++                is Kq.Ok -> {
++                    val tb = when {
++                        cheDoSua -> "Đã lưu thay đổi"
++                        idTkGan != 0 -> "Đã thêm thành viên và gán Ô"
++                        else -> "Đã thêm thành viên"
++                    }
++                    Toast.makeText(this@PersonFormActivity, tb, Toast.LENGTH_SHORT).show()
++                    setResult(RESULT_OK)
++                    finish()
+                 }
+-                Toast.makeText(this, tb, Toast.LENGTH_SHORT).show()
+-                setResult(RESULT_OK)
+-                finish()
+             }
+         }
+     }
+@@ -287,8 +302,9 @@ class PersonFormActivity : AppCompatActivity() {
+             b = pb,
+             cheDoCon = cheDoCon,
+             goiY = goiY,
++            scope = lifecycleScope,
+             timKiem = { q ->
+-                when (val r = repo.timO(idKhongGian, q)) {
++                when (val r = kho.timO(idKhongGian, q)) {
+                     is Kq.Ok -> r.giaTri
+                     is Kq.Loi -> emptyList()
+                 }
+diff --git a/app/src/main/java/com/example/giapha/ui/person/PersonPicker.kt b/app/src/main/java/com/example/giapha/ui/person/PersonPicker.kt
+index d4efd0f..55aa583 100644
+--- a/app/src/main/java/com/example/giapha/ui/person/PersonPicker.kt
++++ b/app/src/main/java/com/example/giapha/ui/person/PersonPicker.kt
+@@ -7,6 +7,9 @@ import android.view.View
+ import android.widget.TextView
+ import androidx.core.content.ContextCompat
+ import androidx.core.widget.doAfterTextChanged
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.launch
+ import com.example.giapha.R
+ import com.example.giapha.data.ChaMeChon
+ import com.example.giapha.data.KetQuaTim
+@@ -25,6 +28,7 @@ import com.example.giapha.ui.common.datNgay
+  * cheDoCon = true: hiện Loại quan hệ + Ngày xác lập. false (vợ/chồng): hiện Ngày cưới + Thứ tự hôn nhân.
+  * loaiTru: id người đã được chọn ở khối khác, không hiện lại trong kết quả.
+  * khiDoi: gọi khi chọn hoặc bỏ chọn người.
++ * scope: phạm vi coroutine của màn hình (lifecycleScope); timKiem là hàm suspend chạy trong đó.
+  * Chọn xong: ô tìm và danh sách kết quả thu lại, chỉ còn một dòng người đã chọn kèm "Đổi người".
+  * Người đã chọn chỉ mất khi bấm "Đổi người", không mất khi gõ hay xóa chữ.
+  */
+@@ -32,7 +36,8 @@ class PersonPicker(
+     private val b: ViewPersonPickerBinding,
+     private val cheDoCon: Boolean,
+     goiY: String,
+-    private val timKiem: (String) -> List<KetQuaTim>,
++    private val scope: CoroutineScope,
++    private val timKiem: suspend (String) -> List<KetQuaTim>,
+     private val loaiTru: () -> Int?,
+     private val chonNgay: (LocalDate?, (LocalDate) -> Unit) -> Unit,
+     private val khiDoi: () -> Unit
+@@ -44,6 +49,7 @@ class PersonPicker(
+     private var chon: KetQuaTim? = null
+     private var loai = LoaiQuanHe.RUOT
+     private var ngay: LocalDate? = null
++    private var jobTim: Job? = null
+ 
+     val root: View get() = b.root
+     val daChon: Boolean get() = chon != null
+@@ -81,14 +87,20 @@ class PersonPicker(
+     private fun tim(q: String) {
+         hienLoi(false)
+         b.emptyBox.visibility = View.GONE
+-        ketQua = if (q.isBlank()) emptyList()
+-        else {
++        jobTim?.cancel()                              // gõ nhanh: chỉ giữ lần tìm mới nhất
++        if (q.isBlank()) {
++            ketQua = emptyList()
++            ve()
++            capNhatNhom()
++            return
++        }
++        jobTim = scope.launch {
+             val bo = loaiTru()
+-            timKiem(q.trim()).filter { it.idO != bo }
++            ketQua = timKiem(q.trim()).filter { it.idO != bo }
++            if (ketQua.isEmpty()) b.emptyBox.visibility = View.VISIBLE
++            ve()
++            capNhatNhom()
+         }
+-        if (q.isNotBlank() && ketQua.isEmpty()) b.emptyBox.visibility = View.VISIBLE
+-        ve()
+-        capNhatNhom()
+     }
+ 
+     private fun ve() {
+@@ -116,6 +128,7 @@ class PersonPicker(
+     }
+ 
+     private fun chonNguoi(kq: KetQuaTim) {
++        jobTim?.cancel()                              // bỏ lần tìm đang chờ
+         chon = kq
+         hienLoi(false)
+         if (!cheDoCon) b.etOrder.setText((kq.soHonNhan + 1).toString())   // gợi ý thứ tự tiếp theo
