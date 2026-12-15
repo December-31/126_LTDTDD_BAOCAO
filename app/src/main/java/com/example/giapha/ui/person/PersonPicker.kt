@@ -15,17 +15,17 @@ import com.example.giapha.databinding.ItemSearchResultBinding
 import com.example.giapha.databinding.ViewPersonPickerBinding
 import com.example.giapha.model.LoaiQuanHe
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import com.example.giapha.ui.common.anBanPhim
 import com.example.giapha.ui.common.hienCuaO
+import com.example.giapha.ui.common.dinhDangNgay
 
 /**
  * Khối "tìm một người trong cây rồi chọn" của GD-07.
  * cheDoCon = true: hiện Loại quan hệ + Ngày xác lập. false (vợ/chồng): hiện Ngày cưới + Thứ tự hôn nhân.
  * loaiTru: id người đã được chọn ở khối khác, không hiện lại trong kết quả.
  * khiDoi: gọi khi chọn hoặc bỏ chọn người.
- *  Chọn xong: ô tìm và danh sách kết quả thu lại, chỉ còn một dòng người đã chọn kèm "Đổi người".
- *  Người đã chọn chỉ mất khi bấm "Đổi người", không mất khi gõ hay xóa chữ.
+ * Chọn xong: ô tìm và danh sách kết quả thu lại, chỉ còn một dòng người đã chọn kèm "Đổi người".
+ * Người đã chọn chỉ mất khi bấm "Đổi người", không mất khi gõ hay xóa chữ.
  */
 class PersonPicker(
     private val b: ViewPersonPickerBinding,
@@ -38,7 +38,6 @@ class PersonPicker(
 ) {
     private val ctx: Context = b.root.context
     private val d = ctx.resources.displayMetrics.density
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     private var ketQua: List<KetQuaTim> = emptyList()
     private var chon: KetQuaTim? = null
@@ -89,7 +88,6 @@ class PersonPicker(
         if (q.isNotBlank() && ketQua.isEmpty()) b.emptyBox.visibility = View.VISIBLE
         ve()
         capNhatNhom()
-
     }
 
     private fun ve() {
@@ -101,6 +99,7 @@ class PersonPicker(
             b.resultsBox.addView(r.root)
         }
     }
+
     private fun veDong(inflater: LayoutInflater, cha: android.view.ViewGroup, kq: KetQuaTim, bat: Boolean): ItemSearchResultBinding {
         val r = ItemSearchResultBinding.inflate(inflater, cha, false)
         r.tvName.text = kq.hoTen
@@ -148,13 +147,14 @@ class PersonPicker(
         b.etSearch.requestFocus()
         khiDoi()
     }
+
     private fun capNhatNhom() {
         b.groupCon.visibility = if (chon != null && cheDoCon) View.VISIBLE else View.GONE
         b.groupVo.visibility = if (chon != null && !cheDoCon) View.VISIBLE else View.GONE
     }
 
     private fun hienNgay(tv: TextView, n: LocalDate) {
-        tv.text = n.format(fmt)
+        tv.text = n.dinhDangNgay()
         tv.setTextColor(ctx.getColor(R.color.chu_chinh))
     }
 }

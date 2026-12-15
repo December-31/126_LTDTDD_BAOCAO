@@ -20,11 +20,11 @@ import com.example.giapha.ui.common.datChuHanhDong
 import com.example.giapha.ui.common.datTieuDe
 import com.google.android.material.snackbar.Snackbar
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import android.graphics.Color
 import android.widget.LinearLayout
 import com.example.giapha.data.QuanHeMoi
 import com.example.giapha.databinding.ViewPersonPickerBinding
+import com.example.giapha.ui.common.dinhDangNgay
 
 /**
  * GD-07 — Thêm/Sửa Ô thành viên. Chỉ Admin, Quản lý.
@@ -42,7 +42,6 @@ class PersonFormActivity : AppCompatActivity() {
     private lateinit var b: ActivityPersonFormBinding
     private lateinit var btnSave: TextView
     private val repo get() = DichVu.repository
-    private val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     private var idKhongGian = 0
     private var idO = 0
@@ -96,6 +95,7 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.setOnFocusChangeListener { _, coFocus ->
             if (!coFocus) hienLoiTen(b.etName.text.isBlank())
         }
+
         // CCCD/CMND: để trống, 9 hoặc 12 số. Đang gõ thì tắt lỗi khi đã hợp lệ; rời ô mà sai thì báo.
         b.etCccd.doAfterTextChanged {
             if (soGiayToHopLe(it?.toString())) hienLoiCccd(false)
@@ -226,10 +226,12 @@ class PersonFormActivity : AppCompatActivity() {
         b.etName.isActivated = co
         b.tvNameError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiCccd(co: Boolean) {
         b.etCccd.isActivated = co
         b.tvCccdError.visibility = if (co) View.VISIBLE else View.GONE
     }
+
     private fun hienLoiNgayMat(co: Boolean) {
         b.fieldDeath.isActivated = co
         b.tvDeathError.visibility = if (co) View.VISIBLE else View.GONE
@@ -240,7 +242,7 @@ class PersonFormActivity : AppCompatActivity() {
             tv.text = goiY
             tv.setTextColor(getColor(R.color.chu_goi_y))
         } else {
-            tv.text = d.format(fmt)
+            tv.text = d.dinhDangNgay()
             tv.setTextColor(getColor(R.color.chu_chinh))
         }
     }
@@ -305,4 +307,4 @@ class PersonFormActivity : AppCompatActivity() {
             khiDoi = { capNhatNutThem() }
         )
     }
-}
+}
